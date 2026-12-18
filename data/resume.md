@@ -32,10 +32,9 @@ Clients include a government agency and UBS Bank.
 #### App Development Specialist
 _Oct 2021 – Oct 2024 · Singapore · Full-time_
 
-> **Cloud notification platform:** Designed and led, from scratch, an AWS notification platform (Spring Boot, Lambda, SNS, SQS, DynamoDB) sending SMS, e-mail and push, managing a team of 5 and achieving 40% faster notification delivery throughput than the legacy system.
+> **Cloud notification platform:** Designed and led, from scratch, an AWS notification platform (Spring Boot, Lambda, SNS, SQS, DynamoDB) sending SMS, e-mail and push, managing a team of 3 developers (onsite) and achieving 40% faster notification delivery than the legacy system.
 
-- **Cloud notification platform:** As Lead Backend Engineer, designed and architected from scratch a system sending SMS, e-mail and push notifications with Spring Boot (JDK 17), AWS Lambda, SNS, SQS and DynamoDB for reporting.
-- **Team and performance:** Managed a team of 5 people to develop the notification service, which achieved 40% faster notification delivery throughput than the legacy system.
+- **Notification hub on AWS:** Managed a team of 3 developers (onsite) and architected, designed and delivered a notification hub on AWS, with 40% faster notification delivery than the legacy system.
 - **Notification admin portal:** Built the notification module's Admin Portal from scratch in ReactJS (Ant Design).
 - **Legacy reporting modernisation:** Converted legacy code into Spring Boot reporting apps deployed on the AWS cloud.
 - **API gateway and network security:** Set up AWS API Gateway and network security to expose backend APIs for public and private use.
