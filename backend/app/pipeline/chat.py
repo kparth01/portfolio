@@ -34,7 +34,7 @@ from ..rag.vectorstore import SearchHit
 from .generate import NOT_IN_PROFILE, format_context, generate_answer
 from .grounding import check_grounding, strip_citations
 from .history import HistoryStore
-from .input_guard import CONTACT_REPLY, REFUSAL, check_input
+from .input_guard import CONTACT_REPLY, REFUSAL, TERMS_REPLIES, check_input
 from .output_guard import guard_output
 from .prompts import (AGENT_PROMPT, ASSISTANT_INFO, CAPABILITIES, CLASSIFIER_PROMPT, INTENTS, REWRITE_PROMPT,
                       SMALLTALK_PROMPT, TECH_STACK_QUESTION)
@@ -270,6 +270,10 @@ class ChatPipeline:
             st["trace"].add("Input guardrail", "rules", ms=ms, detail="contact question: page contact section")
             return {"result": ChatResult(CONTACT_REPLY, grounded=False, blocked=True, block_reason="contact",
                                          intent="contact")}
+        if g.category == "terms":
+            st["trace"].add("Input guardrail", "rules", ms=ms, detail=f"recruiter terms ({g.reason}): Parth answers directly")
+            return {"result": ChatResult(TERMS_REPLIES[g.reason], grounded=False, blocked=True, block_reason="terms",
+                                         intent="terms")}
         st["trace"].add("Input guardrail", "rules", ms=ms, detail="passed")
         return {"rule_category": g.category}
 

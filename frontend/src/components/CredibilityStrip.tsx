@@ -6,7 +6,7 @@ import Reveal from "./Reveal";
 /**
  * Public proof, real items only: Parth's VS Code extension (the install count is shown only when the backend
  * just read it from the Marketplace API, never a hard-coded number) and his own YouTube and Instagram channels.
- * No talks or hackathon results are listed because none are on record.
+ * Hackathon wins live in the Awards section, read from the resume.
  */
 export default function CredibilityStrip() {
   const [installs, setInstalls] = useState<number | null>(null);

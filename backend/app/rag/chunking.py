@@ -85,6 +85,16 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
         header = f"Section: Summary | {name} — {data['headline']}"
         add(f"{header}\n{data['summary']}", "Summary")
 
+    if data.get("awards"):
+        bullets = [f"{a['name']}: {a['description']}" for a in data["awards"]]
+        for text in _pack_bullets(f"Section: Awards | {name} | awards, hackathon wins and recognition", bullets,
+                                  max_tokens, 0):
+            add(text, "Awards")
+
+    if data.get("work_authorization"):
+        add(f"Section: Work Authorization | {name} | right to work, visas and work passes\n"
+            + "\n".join(f"- {w}" for w in data["work_authorization"]), "Work Authorization")
+
     for r in data["experience"]:
         header = (
             f"Section: Experience | {name} | {r['role']} at {r['company']} | {r['period']}"
@@ -106,7 +116,8 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
         # role's headline deliveries (which the profile does not call agentic)
         for proj in (p for p in r.get("projects", []) if p.get("agentic")):
             add(f"Section: Experience | {name} | {r['role']} at {r['company']} | {r['period']}\n"
-                f"Agentic AI work in production ({proj['name']}): {proj['description']}",
+                f"{'Agentic AI hackathon work' if 'hackathon' in proj['name'].lower() else 'Agentic AI work in production'}"
+                f" ({proj['name']}): {proj['description']}",
                 "Experience", company=r["company"], role=r["role"], period=r["period"], location=r["location"],
                 extra={"current": True, "agentic": True} if current else {"agentic": True})
 

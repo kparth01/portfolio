@@ -8,9 +8,10 @@ import type { AgentStep, ChatMessage, Usage } from "../types";
 
 export const SUGGESTED = [
   "Why hire Parth?",
-  "What agentic AI experience does Parth have?",
+  "What production agentic AI has he shipped?",
+  "Any awards or hackathon wins?",
+  "How does he handle guardrails and hallucinations?",
   "What does Parth do at Accenture?",
-  "Tell me about his RAG chatbot",
   "Tell me about the SGD 500K savings",
   "What open source projects has he built?",
   "How can I contact Parth?",

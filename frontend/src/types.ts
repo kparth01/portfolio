@@ -39,6 +39,8 @@ export interface Resume {
   certifications: string[];
   open_source: OpenSourceProject[];
   highlights: string[];
+  awards?: { name: string; description: string }[];
+  work_authorization?: string[];
   contact: { label: string; value: string; href: string }[];
 }
 

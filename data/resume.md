@@ -12,6 +12,16 @@
 
 Senior AI Engineer and Team Lead based in Singapore with 11+ years of software engineering experience, growing from Java / Spring backend development in banking into Generative AI engineering. He has delivered impactful cloud and modernisation projects across Singapore's government and banking sectors, with banking clients including Standard Chartered, UOB and OCBC. At Accenture he architected an end-to-end GenAI system for APAC that cuts 3 days of manual work to under 5 minutes, and led the team behind a ReAct-based RAG chatbot on Azure for 5K+ active users. Skilled in Python, Java, React and the AWS and Azure clouds, he is adept at building scalable systems, driving migrations from legacy architectures and leading teams through go-live.
 
+## Awards
+
+- **Winner, AABG Hackathon 2026:** Won as a team of 4 with PM Delivery Intelligence, an agentic AI application for project delivery management built on Amazon Bedrock, AWS Lambda and Amazon S3. It connects live to JIRA for real-time project updates, sends Slack notifications with human-in-the-loop (HITL) review, and generates PowerPoint status slides for leadership from a chat with the bot. AABG is the Accenture Amazon Business Group.
+- **Winner, SEA AWS Ignite Program 2023:** Won as Team LamTat, a team of 4, in the Accenture Amazon Business Group (AABG) program that brought together 60+ cloud enthusiasts, product managers, solution architects and solution designers from 8 teams across Singapore, Malaysia, Indonesia and Thailand, mentored for 3 weeks on a real-life program and then pitched to AABG Solution Architect judges.
+
+## Work Authorization
+
+- Singapore (Employment Pass)
+- USA (B1/B2 Visa)
+
 ## Experience
 
 ### Accenture
@@ -26,6 +36,7 @@ Clients include a government agency and UBS Bank.
 - **APAC GenAI speech analytics:** Architected and delivered an end-to-end GenAI system for APAC with a team of 4 developers, turning call audio into text and analytics and cutting 3 days of manual work to under 5 minutes.
 - **RAG knowledge-base chatbot:** Led the team that architected and delivered a ReAct-based RAG chatbot on Azure for 5K+ active users, answering compliance, onboarding, technical and process questions and improving business efficiency by 30%.
 - **Grounded retrieval and guardrails:** Designed vector-database retrieval for grounded answers, with input and output guardrails that raised answer accuracy from 45% to 87%.
+- **Agentic AI hackathon win:** Won the AABG Hackathon 2026 as a team of 4 with PM Delivery Intelligence, an agentic AI application for project delivery management on Amazon Bedrock, AWS Lambda and Amazon S3.
 - **Production agentic AI:** Built a work chatbot whose prompt classifier labels every request REFUSE, ALLOW or CLARIFY, with evals and human-in-the-loop (HITL) review on the CLARIFY path; a LangGraph ReAct data agent that calls APIs through MCP; a ChartAgent that outputs bar and pie chart JSON; and a RAG Query Agent over Confluence and SharePoint.
 
 #### App Development Specialist
@@ -115,5 +126,6 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 - Managed a team of 3 developers (onsite) to deliver a notification hub on AWS with 40% faster notification delivery than the legacy system at Accenture.
 - Architected an end-to-end GenAI system for APAC at Accenture that cuts 3 days of manual work to under 5 minutes, and added guardrails that raised chatbot answer accuracy from 45% to 87%.
 - Built production agentic AI at Accenture: a work chatbot with a REFUSE / ALLOW / CLARIFY prompt classifier plus evals and human-in-the-loop (HITL) review on the CLARIFY path, a LangGraph ReAct data agent that calls APIs through MCP, a ChartAgent that outputs bar and pie chart JSON, and a RAG Query Agent over Confluence and SharePoint.
+- Won the AABG Hackathon 2026 with PM Delivery Intelligence, an agentic AI application on AWS, and the SEA AWS Ignite Program 2023 with Team LamTat, both as a team of 4.
 - Led go-live activities as Team Lead and drove migrations of legacy and on-prem applications to AWS and Azure.
 - Career progression from Jr. Software Developer in Mumbai to Senior AI Engineer / Team Lead in Singapore across 11+ years.

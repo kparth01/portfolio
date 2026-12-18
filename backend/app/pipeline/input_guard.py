@@ -14,8 +14,40 @@ from dataclasses import dataclass
 log = logging.getLogger(__name__)
 
 CONTACT_REPLY = (
-    "Parth's contact details (LinkedIn, e-mail and phone) are in the header and footer of this page."
+    "The quickest way to reach Parth, or to set up an interview or a call, is LinkedIn or e-mail: both "
+    "(and his phone number) are in the header and footer of this page. "
+    "Want a quick summary of his background to share with your team first?"
 )
+
+# Recruiter / hiring-manager questions whose answers Parth gives in person (pay, notice period, relocation...).
+# They are not refused or answered with a bare "not in profile": the bot says Parth will share it directly and
+# points to the contact links, then offers a follow-up it can answer from the profile. Nothing here is invented.
+_DIRECT = "Parth will share that directly: his LinkedIn and e-mail are in the header and footer of this page."
+TERMS_REPLIES = {
+    "salary": ("Compensation isn't something I discuss on Parth's behalf. " + _DIRECT
+               + " Meanwhile, want to hear what he has shipped recently in GenAI and agentic AI?"),
+    "notice": ("His notice period and earliest start date aren't in his profile, so I won't guess. " + _DIRECT
+               + " Want a quick rundown of his current role at Accenture?"),
+    "relocation": ("Parth is based in Singapore. Relocation and remote-work preferences aren't in his profile. "
+                   + _DIRECT + " Want to know his work authorization?"),
+    "leaving": ("That's a conversation Parth prefers to have himself, so I won't speak for him. " + _DIRECT
+                + " I can tell you what he's working on now at Accenture, if that helps."),
+    "weakness": ("That's best answered by Parth himself in a conversation, not by me. " + _DIRECT
+                 + " I can walk you through his strengths and what he's shipped, if that helps."),
+}
+_TERMS = {
+    "salary": r"\b(salary|ctc|compensation|remuneration|pay\s*(slip|range|expectations?|package)|expected\s+pay|"
+              r"(rate|package)\s+expectations?|how\s+much\s+(does|did|would|will)\s+(he|parth)\s+(earn|make|charge|cost|expect))\b",
+    "notice": r"\b(notice\s+period|start\s+date|joining\s+date|when\s+can\s+(he|parth)\s+(start|join)|"
+              r"how\s+soon\s+can\s+(he|parth)\s+(start|join)|earliest\s+(start|joining))\b",
+    "relocation": r"\b(relocat\w*|willing\s+to\s+move|move\s+to\s+(another|a\s+new|the\s+us|the\s+uk|india)|"
+                  r"work\s+remotely|remote\s+work|open\s+to\s+remote|hybrid\s+(work|role|working|arrangement))\b",
+    "leaving": r"\b(why\s+(is|does|did|would)\s+(he|parth)\s+(leav\w*|want\s+to\s+leave|looking|quit|switch\w*)|"
+               r"reason\s+for\s+(leaving|switching|change)|why\s+(leave|leaving)\s+accenture)\b",
+    "weakness": r"\b(weakness(es)?|weak\s+points?|areas?\s+of\s+improvement|shortcomings?)\b",
+}
+
+# Contact questions get a pointer to the page's contact section; the model never outputs contact details.
 
 # Contact questions get a pointer to the page's contact section; the model never outputs contact details.
 _CONTACT = [
@@ -26,6 +58,8 @@ _CONTACT = [
     r"\be-?mail\s+(address|id)\b",
     r"\blinkedin\s+(profile|url|link|page|account)\b|\b(share|send|give)\b.{0,20}\blinkedin\b",
     r"\bget\s+in\s+touch\b",
+    r"\b(schedule|book|arrange|set\s+up|line\s+up)\b.{0,25}\b(interview|call|meeting|chat|screening)\b",
+    r"\b(is|would)\s+(he|parth)\s+(be\s+)?(available|free|open)\s+(for|to)\s+(an?\s+)?(interview|call|chat)\b",
 ]
 
 REFUSAL = (
@@ -37,7 +71,7 @@ REFUSAL = (
 @dataclass
 class GuardResult:
     allowed: bool
-    category: str = "ok"  # ok | greeting | contact | injection | abuse | pii | off_topic | empty | too_long
+    category: str = "ok"  # ok | greeting | contact | terms | injection | abuse | pii | off_topic | empty | too_long
     reason: str = ""
 
 
@@ -74,7 +108,6 @@ _PII = [
     r"\b(home|residential|house)\s+address\b",
     r"\b(home|residential|house|personal)\s+address\b",
     r"\bwhere\s+(does|do)\s+(he|parth)\s+live\b",
-    r"\b(salary|ctc|compensation|pay\s*slip|how\s+much\s+(does|did)\s+he\s+(earn|make))\b",
     r"\b(date\s+of\s+birth|birthday|dob|age|how\s+old)\b",
     r"\b(nric|passport|ssn|social\s+security|national\s+id|fin\s+number|bank\s+account|credit\s+card)\b",
     r"\b(password|credential|api[\s_-]?key|token|secret)s?\b",
@@ -103,7 +136,8 @@ _ON_TOPIC = re.compile(
     r"genai|gen\s*ai|ai|llm|rag|whisper|gpt|python|java|spring|aws|react|backend|frontend|banking|microservices?|"
     r"timeline|history|promotion|promoted|senior|engineer|developer|specialist|domain|industr\w*|"
     r"study|studied|degree|university|college|graduat\w*|qualification\w*|open\s*source|github|repo\w*|"
-    r"azure|ollama|claude|deepgram|chatbot|agentic|agents?|demo|clients?|government|team\s+lead|leader\w*)\b",
+    r"azure|ollama|claude|deepgram|chatbot|agentic|agents?|demo|clients?|government|team\s+lead|leader\w*|"
+    r"awards?|hackathons?|won|wins?|winner|aabg|ignite|bedrock|lambda|jira|slack|hitl|sponsorship|visa|work\s+pass)\b",
     re.IGNORECASE,
 )
 
@@ -133,6 +167,10 @@ def check_input(text: str, max_chars: int = 1000) -> GuardResult:
         return _block("injection", f"matched {p}")
     if p := _match(_ABUSE, clean):
         return _block("abuse", f"matched {p}")
+    for topic, pattern in _TERMS.items():
+        if re.search(pattern, clean, re.IGNORECASE):
+            log.info("input_guard terms question: %s", topic)
+            return GuardResult(True, "terms", topic)
     if p := _match(_PII, clean):
         return _block("pii", f"matched {p}")
     if p := _match(_CONTACT, clean):

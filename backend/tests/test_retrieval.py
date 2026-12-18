@@ -76,9 +76,9 @@ def test_real_resume_marks_and_pins_the_current_role():
     settings = get_settings()
     chunks = [c.to_dict() for c in chunk_resume(settings.resume_md.read_text(encoding="utf-8"))]
     current = [c for c in chunks if c["extra"].get("current")]
-    # the role chunk plus its own agentic-work chunk (v23): both are current work
-    assert {(c["company"], c["role"]) for c in current} == {("Accenture", "Senior AI Engineer")} and len(current) == 2
-    assert [c["extra"].get("agentic", False) for c in current] == [False, True]
+    # the role chunk plus one chunk per agentic item (v23 production work, v24 hackathon win): all current work
+    assert {(c["company"], c["role"]) for c in current} == {("Accenture", "Senior AI Engineer")} and len(current) == 3
+    assert [c["extra"].get("agentic", False) for c in current] == [False, True, True]
     assert "currently works at Accenture" in current[0]["text"]
     timeline = next(c for c in chunks if c["section"] == "Career Timeline")
     assert "Oct 2024 – Present, Singapore (On-site) (current role)" in timeline["text"]

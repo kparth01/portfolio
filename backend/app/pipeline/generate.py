@@ -50,7 +50,8 @@ PITCH_PROMPT = (
 # reply with the short MODEL_NOT_IN_PROFILE phrase; chat.is_not_in_profile() catches it (and paraphrases) and swaps in this.
 NOT_IN_PROFILE = (
     "I don't have that in Parth's profile. "
-    "I can only help with questions about his experience, skills, projects and career."
+    "I can only help with questions about his experience, skills, projects and career. "
+    "For anything else, Parth's LinkedIn and e-mail are in the header and footer of this page."
 )
 
 

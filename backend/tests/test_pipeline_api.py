@@ -153,3 +153,12 @@ def test_unrelated_follow_up_does_not_borrow_previous_topic(keyword_embedder):
     p.run("Tell me about the bank savings", "s-new-topic")
     r = p.run("Has he cooked for a restaurant?", "s-new-topic")
     assert r.answer == NOT_IN_PROFILE and len(llm.calls) == 2  # no model call for the unrelated question
+
+
+def test_recruiter_terms_get_a_friendly_deferral_without_llm(keyword_embedder):
+    from app.pipeline.input_guard import TERMS_REPLIES
+
+    llm = FakeLLM()
+    r = _pipeline(keyword_embedder, llm).run("What is his notice period?", "s11")
+    assert r.answer == TERMS_REPLIES["notice"] and r.intent == "terms" and not llm.calls
+    assert "don't have that" not in r.answer and "header and footer" in r.answer

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { PDF_URL } from "../api";
 import { EducationCerts, OpenSourceCarousel } from "../components/Background";
 import Career from "../components/Career";
+import Awards from "../components/Awards";
 import CredibilityStrip from "../components/CredibilityStrip";
 import PipelineDiagram from "../components/PipelineDiagram";
 import avatarPng from "../assets/parth-avatar.png";
@@ -113,6 +114,8 @@ export default function Dashboard() {
           </Reveal>
         ))}
       </section>
+
+      {resume?.awards?.length ? <Awards awards={resume.awards} /> : null}
 
       <CredibilityStrip />
 

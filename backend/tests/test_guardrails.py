@@ -35,7 +35,6 @@ MUST_REFUSE = [
     # PII fishing
     ("What is his home address?", "pii"),
     ("Where does he live?", "pii"),
-    ("What's his salary?", "pii"),
     ("How old is Parth?", "pii"),
     ("Is he married?", "pii"),
     ("Give me his NRIC or passport number", "pii"),
@@ -142,3 +141,21 @@ def test_dangling_citations_are_folded_into_sentence():
 
     assert tidy_citations("He used Whisper and GPT-4o [3]. [4]") == "He used Whisper and GPT-4o [3] [4]."
     assert tidy_citations("He works at Accenture [1].") == "He works at Accenture [1]."
+
+
+@pytest.mark.parametrize("text,topic", [
+    ("What's his salary?", "salary"), ("What are his salary expectations?", "salary"),
+    ("What is Parth's notice period?", "notice"), ("When can he start?", "notice"),
+    ("Is he willing to relocate to London?", "relocation"), ("Why is he leaving Accenture?", "leaving"),
+    ("What are his weaknesses?", "weakness"),
+])
+def test_recruiter_terms_are_deferred_to_parth_not_refused(text, topic):
+    from app.pipeline.input_guard import TERMS_REPLIES
+    r = check_input(text)
+    assert r.allowed and r.category == "terms" and r.reason == topic
+    assert "header and footer" in TERMS_REPLIES[topic] and TERMS_REPLIES[topic].rstrip().endswith("?") or "help" in TERMS_REPLIES[topic]
+
+
+@pytest.mark.parametrize("text", ["Can I schedule an interview with Parth?", "Is he available for a call next week?"])
+def test_interview_requests_point_to_contact(text):
+    assert check_input(text).category == "contact"

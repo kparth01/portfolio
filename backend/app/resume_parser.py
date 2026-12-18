@@ -30,7 +30,8 @@ def _split_links(text: str) -> tuple[str, list[dict]]:
 def parse_resume(text: str) -> dict:
     data: dict = {
         "name": "", "headline": "", "title": "", "location": "", "summary": "", "experience": [], "skills": {},
-        "education": [], "certifications": [], "open_source": [], "highlights": [], "contact": [],
+        "education": [], "certifications": [], "open_source": [], "highlights": [], "contact": [], "awards": [],
+        "work_authorization": [],
     }
     section = None
     company = None
@@ -112,6 +113,11 @@ def parse_resume(text: str) -> dict:
                 data["open_source"].append({"name": m.group(1).strip(), "description": desc, "links": links, "top": top})
         elif section == "highlights" and item is not None:
             data["highlights"].append(item)
+        elif section == "awards" and item is not None:
+            if m := _BOLD_LEAD.match(item):
+                data["awards"].append({"name": m.group(1).strip(), "description": m.group(2).strip()})
+        elif section == "work authorization" and item is not None:
+            data["work_authorization"].append(item)
 
     # top projects first, otherwise in the order written
     data["open_source"].sort(key=lambda p: not p["top"])
