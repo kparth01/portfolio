@@ -119,3 +119,10 @@ def test_resume_pdf_is_one_a4_page_with_linkedin_roles(tmp_path):
     assert raw.startswith(b"%PDF")
     assert len(re.findall(rb"/Type\s*/Page[^s]", raw)) == 1  # one page
     assert b"/MediaBox [ 0 0 595.2756 841.8898 ]" in raw  # A4
+
+
+def test_pdf_background_list_has_no_java_spring():
+    from app.pdf import BACKGROUND_POINTS
+
+    assert BACKGROUND_POINTS == ["Generative AI & RAG", "LLM & speech AI", "AWS & Azure cloud",
+                                 "Team Lead, go-lives"]

@@ -79,8 +79,7 @@ S = {
                           bulletIndent=0, bulletFontName="Helvetica", bulletFontSize=7.8),
 }
 
-BACKGROUND_POINTS = ["Generative AI & RAG", "LLM & speech AI", "Java / Spring Boot", "AWS & Azure cloud",
-                     "Team Lead, go-lives"]
+BACKGROUND_POINTS = ["Generative AI & RAG", "LLM & speech AI", "AWS & Azure cloud", "Team Lead, go-lives"]
 FUNCTIONAL = ["GenAI & RAG", "Microservices", "Cloud migration", "Solution design", "Team leadership"]
 INDUSTRY = ["Banking & finance", "Government", "Consulting", "Transport"]
 # PDF-only line under the contact details (not in resume.md, so the site and chatbot don't show it)
