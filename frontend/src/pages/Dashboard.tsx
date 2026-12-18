@@ -41,32 +41,32 @@ export default function Dashboard() {
           aria-hidden
           className="absolute -bottom-[10%] -right-[5%] h-[45%] w-[90%] rounded-full bg-gradient-to-tr from-g-pink/45 via-g-violet/40 to-g-blue/45 blur-[90px] motion-safe:animate-[glow-breathe_9s_ease-in-out_infinite] lg:h-[90%] lg:w-[45%]"
         />
-        <div className="relative grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-stretch">
+        <div className="relative grid gap-4 lg:grid-cols-2 lg:items-stretch">
           {/* left: the gradient name card */}
-          <div className="gradient-panel rounded-[1.6rem] px-5 py-9 sm:px-10 sm:py-12">
+          <div data-hero="card" className="gradient-panel rounded-[1.6rem] px-5 py-8 sm:px-8 lg:px-7 lg:py-7">
             <ParticleField />
-            <div className="relative space-y-5">
+            <div className="relative space-y-4 lg:space-y-3.5">
               <Reveal>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium backdrop-blur">
                   <Sparkles size={12} /> From Java / Spring backends to Generative AI
                 </span>
               </Reveal>
               <Reveal delay={80}>
-                <h1 className="text-4xl font-extrabold tracking-tight drop-shadow-sm sm:text-5xl xl:text-6xl">Parth Kansara</h1>
+                <h1 className="text-4xl font-extrabold tracking-tight drop-shadow-sm sm:text-5xl lg:text-[2.6rem] xl:text-5xl">Parth Kansara</h1>
               </Reveal>
               <Reveal delay={160}>
-                <p className="text-xl font-semibold text-white/95 sm:text-2xl">{resume?.title ?? "Sr. AI Engineer / Team Lead"}</p>
-                <div className="mt-3 h-px w-48 bg-white/60" />
+                <p className="text-xl font-semibold text-white/95 sm:text-2xl lg:text-xl">{resume?.title ?? "Sr. AI Engineer / Team Lead"}</p>
+                <div className="mt-2.5 h-px w-48 bg-white/60" />
               </Reveal>
               <Reveal delay={220}>
                 <p className="flex items-center gap-1.5 text-sm text-white/85"><MapPin size={14} /> Singapore</p>
               </Reveal>
               <Reveal delay={280}>
-                <p className="max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-base">
+                <p className="max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-base lg:text-sm">
                   11+ years from banking backends to GenAI: speech pipelines and a RAG chatbot used by 5K+ people.
                 </p>
               </Reveal>
-              <Reveal delay={340} className="flex flex-wrap gap-3 pt-1">
+              <Reveal delay={340} className="flex flex-wrap gap-3">
                 <Link to="/chat" className="btn-light"><Bot size={16} /> Ask my AI</Link>
                 <a href={PDF_URL} className="btn-glass"><Download size={16} /> Download PDF</a>
               </Reveal>
@@ -88,8 +88,8 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* right: portrait on the black panel, standing on its bottom edge (a little smaller than v6) */}
-          <div className="relative -mb-3 flex items-end justify-center sm:-mb-4 lg:justify-end">
+          {/* right: portrait on the black panel, standing on its bottom edge (same size as v7). Hidden on phones. */}
+          <div data-hero="photo" className="relative -mb-3 hidden items-end justify-center sm:-mb-4 sm:flex lg:justify-end">
             <Reveal delay={150} className="relative w-[min(72%,300px)] pt-4 lg:h-[400px] lg:w-auto lg:pt-0 xl:h-[460px]">
               <picture>
                 <source srcSet={portraitWebp} type="image/webp" />

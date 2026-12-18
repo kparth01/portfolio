@@ -9,7 +9,7 @@ claim-level hallucination check and output guardrails, and it supports voice in 
 - **Frontend:** React + Vite + TypeScript + Tailwind v4, with dark/light mode
 - **Data:** `data/resume.md` (source of truth) → `data/resume.pdf` + `data/vectorstore/`
 
-## Design (v7)
+## Design (v8)
 
 The site is dark by default, with a light theme available from the toggle. The hero panel uses the
 purple → pink → blue gradient from Parth's PDF resume, under the title **Sr. AI Engineer / Team Lead**.
@@ -37,8 +37,9 @@ pink → violet gradient panel with particles, a "From Java / Spring backends to
 large bold white, the title over a thin divider, Singapore, the intro, the two buttons, the contact chips, and the
 "Now" card in its own spot at the bottom, never over the photo. On the right, the portrait (background removed with
 macOS Vision subject lift) stands on the black panel's bottom edge over a soft pink → violet → blue glow. It is 400 px
-tall on laptops and 460 px on wide screens. Files: `frontend/src/assets/parth-portrait.png`, a transparent PNG, plus a
-~33 KB WebP that browsers load first; the original photo is not in git. Phones stack the name card, then the portrait.
+tall on laptops and 460 px on wide screens. On desktop the name card and the photo side are equal halves of the
+same width and height; the card uses tighter padding and slightly smaller type there to fit. Files: `frontend/src/assets/parth-portrait.png`, a transparent PNG, plus a
+~33 KB WebP that browsers load first; the original photo is not in git. On phones (under 640 px) the portrait is hidden and only the name card shows; tablets stack the card, then the portrait.
 A head-and-shoulders crop (`parth.webp`) is the chat's avatar.
 
 **Contact:** LinkedIn, e-mail and phone come from the `## Contact` section of `resume.md` and are shown in the hero
