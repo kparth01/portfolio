@@ -122,7 +122,7 @@ def parse_resume(text: str) -> dict:
 
 # How each skill shows up in experience text (for the per-role skill tags and the Resume page filter).
 _SKILL_ALIASES = {
-    "GPT": ["gpt"],
+    "OpenAI": ["openai", "gpt"],
     "AWS": ["aws"],
     "Azure": ["azure"],
     "Java": ["java", "jdk", "spring"],

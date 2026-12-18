@@ -85,7 +85,7 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 
 ## Skills
 
-- **AI:** Ollama, GPT, Whisper, Deepgram, Claude
+- **AI:** Ollama, OpenAI, Whisper, Deepgram, ElevenLabs, Claude
 - **Cloud:** AWS, Azure
 - **Programming Languages:** Python, Java, React
 - **Database:** Postgres, MySQL, Oracle DB, DynamoDB, Cassandra

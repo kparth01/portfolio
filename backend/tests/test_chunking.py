@@ -18,6 +18,7 @@ def test_parser_extracts_all_roles_with_metadata():
     assert data["title"] == "Sr. AI Engineer / Team Lead" and data["location"] == "Singapore"
     assert list(data["skills"]) == ["AI", "Cloud", "Programming Languages", "Database"]
     assert data["skills"]["Programming Languages"] == ["Python", "Java", "React"]
+    assert data["skills"]["AI"] == ["Ollama", "OpenAI", "Whisper", "Deepgram", "ElevenLabs", "Claude"]
 
 
 def test_parser_reads_projects_notes_and_new_sections():
