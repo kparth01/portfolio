@@ -58,6 +58,18 @@ def _hit(patterns: list[str], text: str) -> bool:
     return any(re.search(p, text, re.IGNORECASE) for p in patterns)
 
 
+_SHORTHAND = re.compile(r"(\d+(?:\.\d+)?)\s*([KkMm])\b")
+
+
+def _expanded_numbers(context: str) -> set[str]:
+    """'5K+' in the context also allows '5000' / '5,000' (and 'SGD 500K' allows '500,000')."""
+    out = set()
+    for num, unit in _SHORTHAND.findall(context):
+        value = int(round(float(num) * (1_000 if unit.lower() == "k" else 1_000_000)))
+        out |= {str(value), f"{value:,}"}
+    return out
+
+
 def _invented(sentence: str, context: str, context_lower: str) -> str | None:
     s = strip_citations(sentence)
     for e in _EMAIL.findall(s):
@@ -69,7 +81,7 @@ def _invented(sentence: str, context: str, context_lower: str) -> str | None:
     for p in _PHONE.findall(s):
         if re.sub(r"\D", "", p) not in re.sub(r"\D", "", context):
             return f"phone {p}"
-    ctx_numbers = set(_NUMBER.findall(context))
+    ctx_numbers = set(_NUMBER.findall(context)) | _expanded_numbers(context)
     for n in _NUMBER.findall(s):
         if n not in ctx_numbers and n.replace(",", "") not in ctx_numbers:
             return f"number {n}"

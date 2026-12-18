@@ -14,7 +14,7 @@ from typing import Sequence
 
 import numpy as np
 
-from ..providers.base import LLM, Embedder, LLMReply, count_tokens, llm_chat
+from ..providers.base import LLM, Embedder, LLMReply, ProviderError, count_tokens, llm_chat
 
 log = logging.getLogger(__name__)
 
@@ -82,7 +82,12 @@ class TracedLLM:
     def chat(self, messages, temperature: float = 0.0, max_tokens: int = 400, json_mode: bool = False,
              detail: str = "") -> LLMReply:
         t0 = time.perf_counter()
-        reply = llm_chat(self.llm, messages, temperature=temperature, max_tokens=max_tokens, json_mode=json_mode)
+        try:
+            reply = llm_chat(self.llm, messages, temperature=temperature, max_tokens=max_tokens, json_mode=json_mode)
+        except ProviderError:
+            self.trace.add(self.label, model_label(self.llm.name), ms=(time.perf_counter() - t0) * 1000,
+                           detail="failed: model error (fallback used)")
+            raise
         self.trace.add(self.label, model_label(self.llm.name), reply.input_tokens, reply.output_tokens,
                        (time.perf_counter() - t0) * 1000, detail, reply.estimated)
         return reply

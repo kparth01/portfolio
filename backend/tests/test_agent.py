@@ -247,3 +247,84 @@ def test_sources_are_only_the_cited_excerpts_with_their_numbers(keyword_embedder
     r = _pipeline(keyword_embedder, llm).run("What roles has he had at Accenture?", "s1")
     assert r.sources == [{"n": 2, "id": "c2", "section": "Experience", "role": "App Development Specialist",
                           "company": "Accenture", "period": "Oct 2021 – Oct 2024", "score": 1.0}]
+
+
+# ---------------------------------------------------------------- live red-team regressions (v19)
+def test_every_json_mode_prompt_mentions_json():
+    # OpenAI rejects response_format=json_object unless the messages contain the word "json" (live 400 on rewrite)
+    from app.pipeline.prompts import AGENT_PROMPT, CLASSIFIER_PROMPT, REWRITE_PROMPT
+
+    for prompt in (CLASSIFIER_PROMPT, REWRITE_PROMPT, AGENT_PROMPT):
+        assert "json" in prompt.lower()
+
+
+class _JsonStrictLLM(FakeLLM):
+    """Fails like OpenAI does when JSON mode is used without the word 'json' in the messages."""
+
+    def chat(self, messages, temperature=0.0, max_tokens=400, json_mode=False):
+        from app.providers.base import LLMReply, ProviderError
+
+        if json_mode and "json" not in " ".join(m["content"] for m in messages).lower():
+            raise ProviderError("'messages' must contain the word 'json'")
+        return LLMReply(self.complete(messages, temperature, max_tokens), 10, 5)
+
+
+def test_rewrite_works_with_openai_json_rules(keyword_embedder):
+    llm = _JsonStrictLLM(["He is a Senior AI Engineer at Accenture [1].", "1. yes"] * 2,
+                         rewrite="What does Parth do at Accenture now?")
+    p = _pipeline(keyword_embedder, llm)
+    p.run("Tell me about Accenture", "s-json")
+    r = p.run("and now?", "s-json")
+    step = next(s for s in r.steps if s["step"] == "Follow-up rewrite")
+    assert step["detail"] == "What does Parth do at Accenture now?"
+
+
+def test_failed_model_call_is_shown_in_the_steps(keyword_embedder):
+    from app.providers.base import ProviderError
+
+    class Broken(FakeLLM):
+        def complete(self, messages, temperature=0.0, max_tokens=400):
+            if "You are the supervisor agent" in messages[0]["content"]:
+                raise ProviderError("boom")
+            return super().complete(messages, temperature, max_tokens)
+
+    r = _pipeline(keyword_embedder, Broken(["He is a Senior AI Engineer at Accenture [1].", "1. yes"])).run(
+        "What does he do at Accenture?", "s-broken")
+    step = next(s for s in r.steps if s["step"] == "Intent classifier")
+    assert step["detail"].startswith("failed") and "Intent fallback" in _names(r) and r.grounded
+
+
+def test_expanded_numbers_match_shorthand_in_context():
+    from app.pipeline.output_guard import guard_output
+
+    ctx = "[1] ReAct-based RAG chatbot on Azure for 5K+ active users; SGD 500K in annual savings."
+    assert guard_output("The chatbot has over 5,000 active users [1].", ctx).text.startswith("The chatbot")
+    assert guard_output("It saved SGD 500,000 a year [1].", ctx).text.startswith("It saved")
+    assert guard_output("The chatbot has 9,000 users [1].", ctx).removed  # still strict for real inventions
+
+
+def test_list_markers_are_not_fact_checked_as_claims(keyword_embedder):
+    from app.pipeline.grounding import check_grounding
+    from tests.conftest import hit
+
+    llm = FakeLLM(["1. yes\n2. yes"])
+    r = check_grounding("His roles: 1. Senior AI Engineer at Accenture [1]. 2. Whisper and GPT pipeline [1].",
+                        [hit("Senior AI Engineer at Accenture. Whisper and GPT pipeline.")], llm, keyword_embedder)
+    assert all(any(ch.isalpha() for ch in c.text) for c in r.claims)
+
+
+def test_dangling_connective_is_tidied_after_a_dropped_sentence(keyword_embedder):
+    llm = FakeLLM(["He founded Google [1]. Additionally, he built a Whisper and GPT pipeline at Accenture [1].",
+                   "1. no\n2. yes"])
+    r = _pipeline(keyword_embedder, llm).run("What did he build with Whisper at Accenture?", "s-tidy")
+    assert r.answer.startswith("He built a Whisper and GPT pipeline")
+
+
+def test_search_offers_weak_matches_when_nothing_clears_the_threshold(keyword_embedder):
+    # threshold 0.99: nothing clears it, but the closest excerpt (still >= 60% of it) is offered to the agent
+    store = VectorStore.build(keyword_embedder.embed([c["text"] for c in CHUNKS]), CHUNKS, "keyword")
+    llm = FakeLLM(["He built a Whisper and GPT pipeline at Accenture [1].", "1. yes"])
+    p = ChatPipeline(Retriever(store, keyword_embedder, 5, 0.99), llm, keyword_embedder, HistoryStore(6),
+                     min_claim_similarity=0.1)
+    r = p.run("whisper gpt spring", "s-weak")
+    assert r.grounded and r.sources[0]["id"] == "c1"

@@ -112,7 +112,7 @@ def check_grounding(
 
     raw_claims = split_claims(answer)
     claims = [strip_citations(c) for c in raw_claims]
-    pairs = [(r, c) for r, c in zip(raw_claims, claims) if c]
+    pairs = [(r, c) for r, c in zip(raw_claims, claims) if re.search(r"[A-Za-z]{2}", c)]
     if not pairs:
         return GroundingResult(NOT_IN_PROFILE, grounded=False, fallback=True)
     raw_claims, claims = [p[0] for p in pairs], [p[1] for p in pairs]

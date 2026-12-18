@@ -150,6 +150,19 @@ def _json(text: str) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+_OPENING_CONNECTIVE = re.compile(r"^(additionally|also|furthermore|moreover|in addition|besides|prior to (this|that)|"
+                                 r"before (this|that)|after (this|that)|as well),?\s+", re.IGNORECASE)
+
+
+def _tidy_opening(text: str) -> str:
+    """Drop a connective left at the start when the fact-check removed the sentence it pointed back to."""
+    m = _OPENING_CONNECTIVE.match(text)
+    if not m:
+        return text
+    rest = text[m.end():]
+    return rest[:1].upper() + rest[1:]
+
+
 def _conversation(history: list[dict], turns: int = 2, limit: int = 300) -> str:
     msgs = [m for m in history if m.get("role") in ("user", "assistant")][-2 * turns:]
     return "\n".join(f"{m['role'].upper()}: {strip_citations(m['content'])[:limit]}" for m in msgs) or "(none)"
@@ -157,6 +170,8 @@ def _conversation(history: list[dict], turns: int = 2, limit: int = 300) -> str:
 
 class ChatPipeline:
     MAX_CONTEXT_CHUNKS = 8
+    WEAK_MATCHES = 2  # closest excerpts offered when a search clears no threshold
+    WEAK_FACTOR = 0.6  # ...if they still score at least this share of the threshold
 
     def __init__(self, retriever: Retriever, llm: LLM, embedder: Embedder, history: HistoryStore,
                  min_claim_similarity: float = 0.25, min_supported_ratio: float = 0.5, max_input_chars: int = 1000,
@@ -237,8 +252,9 @@ class ChatPipeline:
         if intent not in INTENTS:
             intent = rule_intent(st["message"], st.get("rule_category"))
             st["trace"].add("Intent fallback", "rules", detail=f"model output unusable: {intent}")
-        if st["trace"].steps[-1].step == "Intent classifier":
-            st["trace"].steps[-1].detail = intent
+        last = st["trace"].steps[-1]
+        if last.step == "Intent classifier" and not last.detail.startswith("failed"):
+            last.detail = intent
         return {"intent": intent}
 
     @staticmethod
@@ -288,8 +304,9 @@ class ChatPipeline:
         if not question or len(question) > 400 or check_input(question).category in _HARD_BLOCK | {"contact"}:
             prev = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
             question = f"{prev} {message}" if prev and is_referential_follow_up(message) else message
-        if st["trace"].steps and st["trace"].steps[-1].step == "Follow-up rewrite":
-            st["trace"].steps[-1].detail = question
+        last = st["trace"].steps[-1]
+        if last.step == "Follow-up rewrite" and not last.detail.startswith("failed"):
+            last.detail = question
         return {"question": question}
 
     def _think(self, st: ChatState) -> dict:
@@ -333,6 +350,9 @@ class ChatPipeline:
             embedder = TracedEmbedder(self.retriever.embedder, st["trace"], label)
             found = Retriever(self.retriever.store, embedder, self.retriever.top_k,
                               self.retriever.threshold).retrieve(arg)
+            if not found:  # nothing cleared the threshold: offer the closest weak matches (fact-check still applies)
+                found = Retriever(self.retriever.store, embedder, self.WEAK_MATCHES,
+                                  self.retriever.threshold * self.WEAK_FACTOR).retrieve(arg)
         else:
             found = self._lookup(action, arg)
             st["trace"].add(label, "index", ms=(time.perf_counter() - t0) * 1000)
@@ -394,4 +414,5 @@ class ChatPipeline:
         trace.add("Output guardrail", "rules", ms=(time.perf_counter() - t0) * 1000,
                   detail=f"removed {len(out.removed)} sentence(s)" if out.removed else "passed")
         ok = grounded.grounded and out.text != NOT_IN_PROFILE
-        return {"result": ChatResult(out.text, grounded=ok, sources=_sources(hits, out.text) if ok else [], intent="profile")}
+        text = _tidy_opening(out.text) if ok else out.text
+        return {"result": ChatResult(text, grounded=ok, sources=_sources(hits, out.text) if ok else [], intent="profile")}
