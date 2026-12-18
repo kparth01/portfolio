@@ -1,6 +1,6 @@
 # Parth Kansara
 
-**Sr. AI Engineer / Team Lead** · Singapore
+**Senior AI Engineer / Team Lead** · Singapore
 
 ## Contact
 
@@ -10,7 +10,7 @@
 
 ## Summary
 
-Sr. AI Engineer and Team Lead based in Singapore with 11+ years of software engineering experience, growing from Java / Spring backend development in banking into Generative AI engineering. He has delivered impactful cloud and modernisation projects across Singapore's government and banking sectors, with banking clients including Standard Chartered, UOB and OCBC. At Accenture he architected an end-to-end GenAI system for APAC that cuts 3 days of manual work to under 5 minutes, and led the team behind a ReAct-based RAG chatbot on Azure for 5K+ active users. Skilled in Python, Java, React and the AWS and Azure clouds, he is adept at building scalable systems, driving migrations from legacy architectures and leading teams through go-live.
+Senior AI Engineer and Team Lead based in Singapore with 11+ years of software engineering experience, growing from Java / Spring backend development in banking into Generative AI engineering. He has delivered impactful cloud and modernisation projects across Singapore's government and banking sectors, with banking clients including Standard Chartered, UOB and OCBC. At Accenture he architected an end-to-end GenAI system for APAC that cuts 3 days of manual work to under 5 minutes, and led the team behind a ReAct-based RAG chatbot on Azure for 5K+ active users. Skilled in Python, Java, React and the AWS and Azure clouds, he is adept at building scalable systems, driving migrations from legacy architectures and leading teams through go-live.
 
 ## Experience
 
@@ -114,4 +114,4 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 - Managed a team of 3 developers (onsite) to deliver a notification hub on AWS with 40% faster notification delivery than the legacy system at Accenture.
 - Architected an end-to-end GenAI system for APAC at Accenture that cuts 3 days of manual work to under 5 minutes, and added guardrails that raised chatbot answer accuracy from 45% to 87%.
 - Led go-live activities as Team Lead and drove migrations of legacy and on-prem applications to AWS and Azure.
-- Career progression from Jr. Software Developer in Mumbai to Sr. AI Engineer / Team Lead in Singapore across 11+ years.
+- Career progression from Jr. Software Developer in Mumbai to Senior AI Engineer / Team Lead in Singapore across 11+ years.

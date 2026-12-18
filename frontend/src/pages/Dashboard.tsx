@@ -70,7 +70,7 @@ export default function Dashboard() {
               <h1 className="text-4xl font-extrabold tracking-tight drop-shadow-sm sm:text-5xl xl:text-6xl">Parth Kansara</h1>
             </Reveal>
             <Reveal delay={80}>
-              <p className="text-xl font-semibold text-white/95 sm:text-2xl">{resume?.title ?? "Sr. AI Engineer / Team Lead"}</p>
+              <p className="text-xl font-semibold text-white/95 sm:text-2xl">{resume?.title ?? "Senior AI Engineer / Team Lead"}</p>
               <div className="mt-3 h-px w-48 bg-white/60" />
             </Reveal>
             <Reveal delay={160}>

@@ -65,7 +65,7 @@ for _p in ("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "/usr/share/f
 
 S = {
     "name": ParagraphStyle("name", fontName="Helvetica-Bold", fontSize=25, leading=29, textColor=BLUE),
-    "title": ParagraphStyle("title", fontName="Helvetica", fontSize=12, leading=15, textColor=BLUE_GREY),
+    "title": ParagraphStyle("title", fontName="Helvetica", fontSize=11, leading=14, textColor=BLUE_GREY),
     "contact": ParagraphStyle("contact", fontName="Helvetica", fontSize=8.3, leading=11.5, textColor=INK, alignment=2),
     "h": ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=10.2, leading=12.5, textColor=RED),
     "body": ParagraphStyle("body", fontName="Helvetica", fontSize=8, leading=10.4, textColor=INK),
@@ -79,6 +79,7 @@ S = {
                           bulletIndent=0, bulletFontName="Helvetica", bulletFontSize=7.8),
 }
 
+GITHUB_PROFILE = "https://github.com/kparth01"
 BACKGROUND_POINTS = ["Generative AI & RAG", "LLM & speech AI", "AWS & Azure cloud", "Team Lead, go-lives"]
 FUNCTIONAL = ["GenAI & RAG", "Microservices", "Cloud migration", "Solution design", "Team leadership"]
 INDUSTRY = ["Banking & finance", "Government", "Consulting", "Transport"]
@@ -186,7 +187,8 @@ def _left_column(data: dict) -> list:
             link = next((l["url"] for l in p["links"] if l["label"] == "GitHub"), "")
             names.append(f'<link href="{escape(link)}" color="#1f4e79">{escape(p["name"])}</link>' if link
                          else escape(p["name"]))
-        story.append(Paragraph(f"<b>More on GitHub:</b> {', '.join(names)}.", S["dot"], bulletText="\u2022"))
+        label = f'<link href="{GITHUB_PROFILE}" color="#1f4e79"><b>More on GitHub:</b></link>'
+        story.append(Paragraph(f"{label} {', '.join(names)}.", S["dot"], bulletText="\u2022"))
     return story
 
 

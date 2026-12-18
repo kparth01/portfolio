@@ -15,7 +15,7 @@ def test_parser_extracts_all_roles_with_metadata():
     first = data["experience"][0]
     assert first["start"] == "Oct 2024" and first["end"] == "Present"
     assert "Singapore" in first["location"]
-    assert data["title"] == "Sr. AI Engineer / Team Lead" and data["location"] == "Singapore"
+    assert data["title"] == "Senior AI Engineer / Team Lead" and data["location"] == "Singapore"
     assert list(data["skills"]) == ["AI", "Cloud", "Programming Languages", "Database"]
     assert data["skills"]["Programming Languages"] == ["Python", "Java", "React"]
     assert data["skills"]["AI"] == ["Ollama", "OpenAI", "Whisper", "Deepgram", "ElevenLabs", "Claude"]
@@ -126,3 +126,11 @@ def test_pdf_background_list_has_no_java_spring():
 
     assert BACKGROUND_POINTS == ["Generative AI & RAG", "LLM & speech AI", "AWS & Azure cloud",
                                  "Team Lead, go-lives"]
+
+
+def test_pdf_links_more_on_github_to_profile(tmp_path):
+    from app.config import get_settings
+    from app.pdf import build_pdf
+
+    raw = build_pdf(get_settings().resume_md, tmp_path / "r.pdf").read_bytes()
+    assert b"(https://github.com/kparth01)" in raw  # the "More on GitHub" label's own link

@@ -12,7 +12,7 @@ from __future__ import annotations
 INTENTS = ("greeting", "goodbye", "capabilities", "profile", "off_topic", "abuse_injection")
 
 ASSISTANT_INFO = (
-    "You are the AI assistant on Parth Kansara's portfolio website. Parth is a Sr. AI Engineer / Team Lead in "
+    "You are the AI assistant on Parth Kansara's portfolio website. Parth is a Senior AI Engineer / Team Lead in "
     "Singapore. Visitors are recruiters, hiring managers and engineers who want to know about his career."
 )
 
