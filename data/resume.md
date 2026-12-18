@@ -23,8 +23,7 @@ _Oct 2024 – Present · Singapore (On-site) · Full-time_
 
 Clients include a government agency and UBS Bank.
 
-- **Multilingual call-center analytics:** Speech-to-text and GPT-4o pipeline (Whisper, LangChain, LangGraph, Python) that turns English and non-English customer calls into insights and top-category analytics.
-- **APAC speech AI delivery:** Architected and led a team of 4 developers to deliver the solution for APAC languages like Cantonese and Mandarin, and designed the end-to-end flow from the AI models to the database and on to the UI.
+- **APAC GenAI speech analytics:** With a team of 4 developers, architected and delivered an end-to-end GenAI system for APAC that processes audio files, converts them to text and generates analytics.
 - **Customer insight extraction:** LLM-driven workflows and prompt engineering that extract sentiment, customer intent, key insights and satisfaction metrics.
 - **RAG knowledge-base chatbot:** ReAct-based RAG chatbot on Azure Cloud used by 5K+ active users, answering questions on compliance, onboarding, technical topics and organisational processes.
 - **Grounded semantic retrieval:** Vector-database retrieval for contextual, grounded AI responses, with prompt optimisation to reduce hallucinations.
