@@ -1,11 +1,12 @@
-"""Parses data/resume.md into a structured dict (used by chunking and the /api/resume endpoint)."""
+"""Parses data/resume.md into a structured dict (used by chunking, the PDF and the /api/resume endpoint)."""
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
 _ITALIC_META = re.compile(r"^_(.+)_$")
-_SKILL_LINE = re.compile(r"^-\s+\*\*(.+?):\*\*\s*(.+)$")
+_BOLD_LEAD = re.compile(r"^\*\*(.+?):\*\*\s*(.*)$")
+_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 
 
 def _parse_meta(line: str) -> dict:
@@ -21,8 +22,16 @@ def _parse_meta(line: str) -> dict:
     }
 
 
+def _split_links(text: str) -> tuple[str, list[dict]]:
+    links = [{"label": m.group(1), "url": m.group(2)} for m in _LINK.finditer(text)]
+    return _LINK.sub("", text).strip(), links
+
+
 def parse_resume(text: str) -> dict:
-    data: dict = {"name": "", "headline": "", "summary": "", "experience": [], "skills": {}, "highlights": []}
+    data: dict = {
+        "name": "", "headline": "", "title": "", "location": "", "summary": "", "experience": [], "skills": {},
+        "education": [], "certifications": [], "open_source": [], "highlights": [],
+    }
     section = None
     company = None
     role: dict | None = None
@@ -40,26 +49,48 @@ def parse_resume(text: str) -> dict:
             continue
         if section is None:
             data["headline"] = line.replace("**", "")
+            title, _, location = data["headline"].partition("·")
+            data["title"], data["location"] = title.strip(), location.strip()
             continue
+        item = line[2:].strip() if line.startswith("- ") else None
+
         if section == "summary":
             summary_lines.append(line)
         elif section == "experience":
             if line.startswith("### "):
                 company = line[4:].strip()
             elif line.startswith("#### "):
-                role = {"company": company, "role": line[5:].strip(), "bullets": [], "period": "", "start": "",
-                        "end": "", "location": "", "employment": ""}
+                role = {"company": company, "role": line[5:].strip(), "note": "", "projects": [], "bullets": [],
+                        "period": "", "start": "", "end": "", "location": "", "employment": ""}
                 data["experience"].append(role)
-            elif role is not None and (m := _ITALIC_META.match(line)):
+            elif role is None:
+                continue
+            elif m := _ITALIC_META.match(line):
                 role.update(_parse_meta(m.group(1)))
-            elif role is not None and line.startswith("- "):
-                role["bullets"].append(line[2:].strip())
-        elif section == "skills":
-            if m := _SKILL_LINE.match(line):
+            elif item is not None:
+                if m := _BOLD_LEAD.match(item):
+                    role["projects"].append({"name": m.group(1).strip(), "description": m.group(2).strip()})
+                    role["bullets"].append(f"{m.group(1).strip()}: {m.group(2).strip()}")
+                else:
+                    role["bullets"].append(item)
+            else:
+                role["note"] = (role["note"] + " " + line).strip()
+        elif section == "skills" and item is not None:
+            if m := _BOLD_LEAD.match(item):
                 data["skills"][m.group(1).strip()] = [s.strip() for s in m.group(2).split(",") if s.strip()]
-        elif section == "highlights":
-            if line.startswith("- "):
-                data["highlights"].append(line[2:].strip())
+        elif section == "education" and item is not None:
+            if m := _BOLD_LEAD.match(item):
+                data["education"].append({"period": m.group(1).strip(), "detail": m.group(2).strip()})
+            else:
+                data["education"].append({"period": "", "detail": item})
+        elif section == "certifications" and item is not None:
+            data["certifications"].append(item)
+        elif section == "open source" and item is not None:
+            if m := _BOLD_LEAD.match(item):
+                desc, links = _split_links(m.group(2))
+                data["open_source"].append({"name": m.group(1).strip(), "description": desc, "links": links})
+        elif section == "highlights" and item is not None:
+            data["highlights"].append(item)
 
     data["summary"] = " ".join(summary_lines)
     all_skills = list(dict.fromkeys(s for group in data["skills"].values() for s in group))
@@ -69,29 +100,16 @@ def parse_resume(text: str) -> dict:
     return data
 
 
+# How each skill shows up in experience text (for the per-role skill tags and the Resume page filter).
 _SKILL_ALIASES = {
-    "PostgreSQL": ["postgres"],
-    "AWS Cloud Migration": ["aws cloud"],
-    "Speech-to-Text": ["speech-to-text"],
-    "LLMs": ["llm"],
-    "Vector Databases": ["vector database"],
-    "Hallucination Reduction": ["hallucination"],
-    "Sentiment Analysis": ["sentiment"],
-    "Intent Extraction": ["intent"],
-    "Semantic Search": ["semantic retrieval"],
-    "RAG": ["grounded ai", "semantic retrieval"],
-    "Batch Jobs": ["batch job"],
-    "Code Reviews": ["code review"],
-    "Call-Center Analytics": ["call-center"],
-    "Notifications": ["notification"],
-    "Banking": ["bank"],
-    "Transport": ["transport"],
-    "CI/CD": ["ci/cd"],
-    "Java": ["jdk"],
-    "Microservices": ["microservice"],
-    "RESTful APIs": ["restful"],
-    "AWS Lambda": ["aws lambda"],
-    "ReactJS": ["reactjs"],
+    "GPT": ["gpt"],
+    "AWS": ["aws"],
+    "Azure": ["azure"],
+    "Java": ["java", "jdk", "spring"],
+    "React": ["reactjs", "react.js"],  # not "ReAct" (the agent framework)
+    "Postgres": ["postgres"],
+    "Oracle DB": ["oracle"],
+    "MySQL": ["mysql"],
 }
 
 

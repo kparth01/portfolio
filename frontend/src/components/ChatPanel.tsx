@@ -7,10 +7,10 @@ import type { ChatMessage } from "../types";
 
 export const SUGGESTED = [
   "What does Parth do at Accenture?",
-  "What GenAI systems has he built?",
+  "Tell me about his RAG chatbot",
   "Tell me about the SGD 500K savings",
-  "Which cloud and backend tech does he use?",
-  "Summarise his career timeline",
+  "What open source projects has he built?",
+  "Where did he study?",
 ];
 
 function Citations({ text }: { text: string }) {
@@ -19,7 +19,7 @@ function Citations({ text }: { text: string }) {
     <>
       {parts.map((p, i) =>
         /^\[\d/.test(p) ? (
-          <sup key={i} className="ml-0.5 text-[10px] font-semibold text-brand-600 dark:text-brand-400">{p}</sup>
+          <sup key={i} className="ml-0.5 text-[10px] font-semibold text-g-violet dark:text-pink-300">{p}</sup>
         ) : (
           <span key={i}>{p}</span>
         ),
@@ -32,7 +32,7 @@ function Bubble({ m }: { m: ChatMessage }) {
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-brand-600 px-4 py-2.5 text-sm text-white">
+        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-gradient-to-r from-g-violet to-g-blue px-4 py-2.5 text-sm text-white shadow-md shadow-g-violet/20">
           {m.viaVoice && <Mic size={12} className="mr-1 inline opacity-80" />}
           {m.content}
         </div>
@@ -42,7 +42,7 @@ function Bubble({ m }: { m: ChatMessage }) {
   return (
     <div className="flex justify-start">
       <div className="max-w-[90%] space-y-2">
-        <div className="rounded-2xl rounded-bl-md bg-slate-100 px-4 py-2.5 text-sm leading-relaxed dark:bg-slate-800">
+        <div className="rounded-2xl rounded-bl-md bg-slate-100 px-4 py-2.5 text-sm leading-relaxed dark:bg-white/[0.07]">
           {m.viaVoice && <Volume2 size={12} className="mr-1 inline text-brand-500" />}
           <Citations text={m.content} />
         </div>
@@ -54,7 +54,7 @@ function Bubble({ m }: { m: ChatMessage }) {
               <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"><ShieldAlert size={12} /> Not grounded</span>
             )}
             {m.sources?.map((s, i) => (
-              <span key={s.id} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-1.5 py-0.5 dark:border-slate-700" title={`similarity ${s.score}`}>
+              <span key={s.id} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-1.5 py-0.5 dark:border-white/15" title={`similarity ${s.score}`}>
                 <BookOpen size={10} /> [{i + 1}] {s.section}{s.role ? ` · ${s.role}` : ""}{s.company ? ` @ ${s.company}` : ""}
               </span>
             ))}
@@ -114,7 +114,7 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
             </p>
             <div className="flex flex-wrap gap-2">
               {(compact ? SUGGESTED.slice(0, 3) : SUGGESTED).map((q) => (
-                <button key={q} onClick={() => void ask(q)} className="chip hover:border-brand-400 hover:text-brand-700 dark:hover:text-brand-400">
+                <button key={q} onClick={() => void ask(q)} className="chip hover:border-g-violet hover:text-g-violet dark:hover:text-pink-300">
                   {q}
                 </button>
               ))}
@@ -128,9 +128,9 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
         {(error || rec.error || speech.error) && <p className="text-sm text-red-600 dark:text-red-400">{error || rec.error || speech.error}</p>}
         <div ref={endRef} />
       </div>
-      <form onSubmit={submit} className="flex items-center gap-2 border-t border-slate-200 p-3 dark:border-slate-800">
+      <form onSubmit={submit} className="flex items-center gap-2 border-t border-slate-200 p-3 dark:border-white/10">
         {messages.length > 0 && (
-          <button type="button" onClick={reset} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="New conversation" aria-label="New conversation">
+          <button type="button" onClick={reset} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10" title="New conversation" aria-label="New conversation">
             <RotateCcw size={16} />
           </button>
         )}
@@ -140,14 +140,14 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
           placeholder={listening ? "Listening… tap stop when done" : "Ask about Parth…"}
           maxLength={1000}
           disabled={listening}
-          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
+          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/15 dark:bg-black/30"
         />
         {micSupported && (
           <button
             type="button"
             onClick={() => void toggleMic()}
             disabled={loading}
-            className={`rounded-xl p-2.5 transition ${listening ? "recording bg-red-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"}`}
+            className={`rounded-xl p-2.5 transition ${listening ? "recording bg-red-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-200"}`}
             aria-label={listening ? "Stop recording" : "Ask by voice"}
             title={listening ? "Stop and send" : serverVoice ? "Ask by voice" : "Ask by voice (browser speech)"}
           >

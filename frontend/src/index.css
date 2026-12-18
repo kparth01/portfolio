@@ -6,38 +6,176 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --color-brand-50: #eef2ff;
   --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
   --color-brand-400: #818cf8;
   --color-brand-500: #6366f1;
   --color-brand-600: #4f46e5;
   --color-brand-700: #4338ca;
+  /* the resume's panel gradient: pink -> purple -> violet -> blue */
+  --color-g-pink: #ec4899;
+  --color-g-purple: #a21caf;
+  --color-g-violet: #7c3aed;
+  --color-g-blue: #3b82f6;
+}
+
+:root {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* damped spring: overshoots, bounces back once, settles */
+    --spring: linear(0, 0.22 3%, 0.66 8%, 1.03 13%, 1.16 17%, 1.17 20%, 1.08 26%, 0.98 33%, 0.96 38%, 1.005 50%, 1.008 60%, 1);
+  }
 }
 
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
+}
+html:not(.dark) {
+  color-scheme: light;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-slate-50 text-slate-900 antialiased dark:bg-[#07060f] dark:text-slate-100;
+}
+
+/* page-wide ambient glow (fixed, behind everything) */
+.ambient {
+  position: fixed;
+  inset: -20vh -20vw;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40vw 40vw at 15% 20%, rgb(236 72 153 / 0.10), transparent 60%),
+    radial-gradient(45vw 45vw at 85% 10%, rgb(59 130 246 / 0.12), transparent 60%),
+    radial-gradient(50vw 50vw at 60% 90%, rgb(124 58 237 / 0.12), transparent 60%);
+  animation: ambient-drift 26s ease-in-out infinite alternate;
+}
+html:not(.dark) .ambient {
+  opacity: 0.55;
+}
+@keyframes ambient-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3vw, -2vh, 0) scale(1.05); }
+  100% { transform: translate3d(-2vw, 3vh, 0) scale(1.02); }
+}
+
+/* the gradient hero panel, like the resume's left panel */
+.gradient-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* purple -> pink -> blue, as in the resume panel */
+  background: linear-gradient(115deg, var(--color-g-violet) 0%, var(--color-g-purple) 24%, var(--color-g-pink) 50%, #8b5cf6 76%, var(--color-g-blue) 100%);
+  background-size: 150% 150%;
+  animation: panel-shift 14s ease-in-out infinite alternate;
+}
+.gradient-panel::before {
+  /* soft moving highlight */
+  content: "";
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  background: conic-gradient(from 0deg, transparent 0 60%, rgb(255 255 255 / 0.16) 75%, transparent 90%);
+  animation: glow-spin 18s linear infinite;
+}
+.gradient-panel::after {
+  /* keeps white text readable over the brightest parts of the gradient */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgb(10 5 30 / 0.34), rgb(10 5 30 / 0.08) 75%);
+}
+@keyframes panel-shift {
+  0% { background-position: 0% 30%; }
+  100% { background-position: 100% 70%; }
+}
+@keyframes glow-spin {
+  to { transform: rotate(1turn); }
+}
+
+/* glowing border used on hover for cards */
+.glow-ring {
+  position: relative;
+}
+.glow-ring::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(120deg, var(--color-g-pink), var(--color-g-violet), var(--color-g-blue), var(--color-g-pink));
+  background-size: 300% 300%;
+  animation: border-flow 8s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.glow-ring:hover::before,
+.glow-ring:focus-within::before {
+  opacity: 1;
+}
+@keyframes border-flow {
+  to { background-position: 300% 0; }
+}
+
+.text-gradient {
+  background: linear-gradient(90deg, #f9a8d4, #c4b5fd 45%, #93c5fd);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html:not(.dark) .text-gradient {
+  background: linear-gradient(90deg, var(--color-g-pink), var(--color-g-violet) 45%, var(--color-g-blue));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* drop in from above and settle with a spring bounce when scrolled into view */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, -34px, 0) scale(0.98);
+  transition:
+    opacity 0.45s ease-out var(--reveal-delay, 0ms),
+    transform 0.95s var(--spring) var(--reveal-delay, 0ms);
+}
+.reveal.in {
+  opacity: 1;
+  transform: none;
 }
 
 @utility card {
-  @apply rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900;
+  @apply rounded-2xl border border-slate-200 bg-white/90 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/[0.04] dark:shadow-none;
 }
 
 @utility chip {
-  @apply inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200;
+  @apply inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 transition dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-200;
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50;
 }
 
 @utility btn-primary {
-  @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  @apply btn bg-brand-600 text-white shadow-lg shadow-brand-600/25 hover:bg-brand-500;
 }
 
 @utility btn-ghost {
-  @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800;
+  @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10;
+}
+
+@utility btn-light {
+  @apply btn bg-white text-slate-900 shadow-lg shadow-black/10 hover:bg-white/90;
+}
+
+@utility btn-glass {
+  @apply btn border border-white/30 bg-white/10 text-white backdrop-blur hover:bg-white/20;
 }
 
 @keyframes pulse-ring {
@@ -46,4 +184,29 @@ body {
 }
 .recording {
   animation: pulse-ring 1.2s infinite;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ambient,
+  .gradient-panel,
+  .gradient-panel::before,
+  .glow-ring::before,
+  .recording {
+    animation: none !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

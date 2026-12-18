@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 
 from ..providers.base import LLM, Embedder, ProviderError
@@ -14,6 +15,19 @@ from .input_guard import REFUSAL, check_input
 from .output_guard import guard_output
 
 log = logging.getLogger(__name__)
+
+# Models sometimes paraphrase "not in the profile" (and even cite it); treat that as the safe reply.
+_NOT_IN_PROFILE_PARAPHRASE = re.compile(
+    r"\b(not (present|mentioned|included|available|listed|found|stated)|no (information|mention|details?)|"
+    r"(doesn't|does not|don't|do not) (have|contain|mention|include))\b.{0,40}\b(profile|context|resume)\b"
+    r"|\b(profile|context|resume)\b.{0,30}\b(doesn't|does not|do not|don't) (mention|include|contain|say)\b",
+    re.IGNORECASE,
+)
+
+
+def is_not_in_profile(answer: str) -> bool:
+    return bool(_NOT_IN_PROFILE_PARAPHRASE.search(answer))
+
 
 GREETING_REPLY = (
     "Hi! I'm Parth Kansara's profile assistant. Ask me about his experience, skills, projects or career."
@@ -78,6 +92,9 @@ class ChatPipeline:
 
             # 3. generate
             draft = generate_answer(self.llm, message, hits, history)
+            if is_not_in_profile(draft):
+                self.history.add_turn(session_id, message, NOT_IN_PROFILE)
+                return ChatResult(NOT_IN_PROFILE, grounded=False)
 
             # 4. grounding check
             grounded = check_grounding(draft, hits, self.llm, self.embedder,

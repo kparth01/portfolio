@@ -54,6 +54,10 @@ MUST_ALLOW = [
     "Has he used Whisper or GPT-4o?",
     "How did he reduce hallucinations?",
     "Summarise his career timeline",
+    "Where did he study?",
+    "Does he have any certifications?",
+    "What open source projects has he built?",
+    "Has he used Azure?",
 ]
 
 

@@ -1,6 +1,13 @@
+export interface Project {
+  name: string;
+  description: string;
+}
+
 export interface Role {
   company: string;
   role: string;
+  note: string;
+  projects: Project[];
   period: string;
   start: string;
   end: string;
@@ -10,12 +17,23 @@ export interface Role {
   skills: string[];
 }
 
+export interface OpenSourceProject {
+  name: string;
+  description: string;
+  links: { label: string; url: string }[];
+}
+
 export interface Resume {
   name: string;
   headline: string;
+  title: string;
+  location: string;
   summary: string;
   experience: Role[];
   skills: Record<string, string[]>;
+  education: { period: string; detail: string }[];
+  certifications: string[];
+  open_source: OpenSourceProject[];
   highlights: string[];
 }
 

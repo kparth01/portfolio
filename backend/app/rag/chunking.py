@@ -85,6 +85,8 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
             f"Section: Experience | {name} | {r['role']} at {r['company']} | {r['period']}"
             f" | {r['location']}" + (f" | {r['employment']}" if r["employment"] else "")
         )
+        if r.get("note"):
+            header += f"\n{r['note']}"
         for text in _pack_bullets(header, r["bullets"], max_tokens, overlap_bullets):
             add(text, "Experience", company=r["company"], role=r["role"], period=r["period"], location=r["location"])
 
@@ -98,6 +100,24 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
         bullets = [f"{cat}: {', '.join(items)}" for cat, items in data["skills"].items()]
         for text in _pack_bullets(f"Section: Skills | {name} | technical skills", bullets, max_tokens, overlap_bullets):
             add(text, "Skills")
+
+    background = [f"Education: {name} studied for a {e['detail']}" + (f" ({e['period']})" if e["period"] else "")
+                  for e in data.get("education", [])]
+    background += [f"Certification: {c}" for c in data.get("certifications", [])]
+    if background:
+        header = (f"Section: Education & Certifications | {name} | where he studied: university, college degree "
+                  "and qualifications; professional certifications")
+        for text in _pack_bullets(header, background, max_tokens, 0):
+            add(text, "Education & Certifications")
+
+    if data.get("open_source"):
+        bullets = []
+        for p in data["open_source"]:
+            links = ", ".join(f"{l['label']}: {l['url']}" for l in p["links"])
+            bullets.append(f"{p['name']}: {p['description']}" + (f" ({links})" if links else ""))
+        for text in _pack_bullets(f"Section: Open Source | {name} | agentic AI projects on GitHub", bullets,
+                                  max_tokens, overlap_bullets):
+            add(text, "Open Source")
 
     if data["highlights"]:
         for text in _pack_bullets(f"Section: Highlights | {name} | key achievements", data["highlights"],

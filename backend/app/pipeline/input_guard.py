@@ -90,7 +90,9 @@ _ON_TOPIC = re.compile(
     r"certification\w*|available|availability|hire|hiring|notice|relocat\w*|open\s+to|strength\w*|summary|"
     r"intro|introduce|background|accenture|standard\s+chartered|scb|msi|aurionpro|integro|singapore|mumbai|"
     r"genai|gen\s*ai|ai|llm|rag|whisper|gpt|python|java|spring|aws|react|backend|frontend|banking|microservices?|"
-    r"timeline|history|promotion|promoted|senior|engineer|developer|specialist|domain|industr\w*)\b",
+    r"timeline|history|promotion|promoted|senior|engineer|developer|specialist|domain|industr\w*|"
+    r"study|studied|degree|university|college|graduat\w*|qualification\w*|open\s*source|github|repo\w*|"
+    r"azure|ollama|claude|deepgram|chatbot|agentic|agents?|demo|clients?|government|team\s+lead|leader\w*)\b",
     re.IGNORECASE,
 )
 

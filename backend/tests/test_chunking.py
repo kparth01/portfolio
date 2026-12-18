@@ -15,7 +15,27 @@ def test_parser_extracts_all_roles_with_metadata():
     first = data["experience"][0]
     assert first["start"] == "Oct 2024" and first["end"] == "Present"
     assert "Singapore" in first["location"]
-    assert "Python" in data["skills"]["Languages"]
+    assert data["title"] == "Sr. AI Engineer / Team Lead" and data["location"] == "Singapore"
+    assert list(data["skills"]) == ["AI", "Cloud", "Programming Languages", "Database"]
+    assert data["skills"]["Programming Languages"] == ["Python", "Java", "React"]
+
+
+def test_parser_reads_projects_notes_and_new_sections():
+    data = parse_resume(RESUME)
+    sai = data["experience"][0]
+    assert sai["note"].startswith("Clients include")
+    names = [p["name"] for p in sai["projects"]]
+    assert "RAG knowledge-base chatbot" in names and all(p["description"] for p in sai["projects"])
+    assert all(r["projects"] for r in data["experience"])
+    assert "React" not in sai["skills"]  # "ReAct" agent framework must not tag the React skill
+    assert data["education"][0]["period"] == "2010 – 2014"
+    assert "University of Mumbai" in data["education"][0]["detail"]
+    assert data["certifications"] == ["AWS Cloud Practitioner Certified"]
+    oss = {p["name"]: p for p in data["open_source"]}
+    assert set(oss) == {"agentic-ai-reel-maker", "agentic-ai-meeting-summary-agent", "agentic-ai-investment-advisor-expert"}
+    assert oss["agentic-ai-reel-maker"]["links"] == []
+    assert [l["label"] for l in oss["agentic-ai-investment-advisor-expert"]["links"]] == ["GitHub", "Live demo"]
+    assert "[" not in oss["agentic-ai-meeting-summary-agent"]["description"]
 
 
 def test_masterclass_is_excluded():
@@ -25,11 +45,13 @@ def test_masterclass_is_excluded():
 def test_chunks_carry_section_role_and_period_metadata():
     chunks = chunk_resume(RESUME)
     sections = {c.section for c in chunks}
-    assert {"Summary", "Experience", "Skills", "Highlights", "Career Timeline"} <= sections
+    assert {"Summary", "Experience", "Skills", "Highlights", "Career Timeline", "Education & Certifications",
+            "Open Source"} <= sections
     exp = [c for c in chunks if c.section == "Experience"]
     assert all(c.company and c.role and c.period for c in exp)
     sai = next(c for c in exp if c.role == "Senior AI Engineer")
     assert "Whisper" in sai.text and "Oct 2024" in sai.text and sai.text.startswith("Section: Experience")
+    assert "RAG knowledge-base chatbot:" in sai.text and "UBS Bank" in sai.text
 
 
 def test_chunks_respect_max_tokens_and_ids_unique():

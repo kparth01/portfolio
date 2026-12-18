@@ -74,3 +74,14 @@ def test_api_health_chat_and_resume():
         assert client.get("/api/resume.pdf").headers["content-type"] == "application/pdf"
         # voice without keys -> 503
         assert client.post("/api/voice/speak", json={"text": "hi"}).status_code == 503
+
+
+def test_paraphrased_not_in_profile_becomes_safe_reply(keyword_embedder):
+    from app.pipeline.chat import is_not_in_profile
+
+    assert is_not_in_profile("No, that information is not present in Parth's profile [5].")
+    assert is_not_in_profile("The context does not mention any degree.")
+    assert not is_not_in_profile("He built a Whisper and GPT pipeline at Accenture [1].")
+    llm = FakeLLM(["That is not mentioned in the provided profile [1]."])
+    r = _pipeline(keyword_embedder, llm).run("Did he use Whisper at Accenture?", "s9")
+    assert r.answer == NOT_IN_PROFILE and not r.grounded and not r.sources and len(llm.calls) == 1

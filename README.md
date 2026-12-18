@@ -9,6 +9,25 @@ claim-level hallucination check and output guardrails, and it supports voice in 
 - **Frontend:** React + Vite + TypeScript + Tailwind v4, with dark/light mode
 - **Data:** `data/resume.md` (source of truth) → `data/resume.pdf` + `data/vectorstore/`
 
+## Design (v2)
+
+The site is dark by default, with a light theme available from the toggle. The hero panel uses the
+purple → pink → blue gradient from Parth's PDF resume, under the title **Sr. AI Engineer / Team Lead**.
+
+**Motion** is in `frontend/src/components/{ParticleField,SkillCloud,Reveal}.tsx` and `index.css`:
+- Floating particles sink under a little gravity, sway, and are pushed away by the cursor or a touch.
+- Skill chips fall into place with a spring bounce, then drift and shy away from the cursor.
+- Sections drop in and settle with a spring easing (`linear()`) as you scroll.
+- The hero gradient and the page-wide glow shift slowly.
+
+**Performance:** animation loops run only while their element is on screen and the tab is visible. Phones get
+fewer particles and no chip drift. With `prefers-reduced-motion`, every animation is switched off and all
+content shows immediately.
+
+**Layout:** each career role (company, title, dates) sits on the left, with that role's projects as one-line
+cards on the right. Education, Certifications and an Open Source carousel follow. Open Source has a GitHub link
+for each local repo whose remote was found on the machine, plus the investment advisor's live demo.
+
 ## Architecture
 
 ```mermaid

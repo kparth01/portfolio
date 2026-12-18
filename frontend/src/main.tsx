@@ -15,6 +15,7 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <ResumeProvider>
         <ChatProvider>
+          <div className="ambient" aria-hidden />
           <Navbar />
           <main>
             <Routes>
