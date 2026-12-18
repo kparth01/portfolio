@@ -1,3 +1,4 @@
+import Avatar from "./Avatar";
 import { BookOpen, Loader2, Mic, RotateCcw, Send, ShieldAlert, ShieldCheck, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useChat } from "../hooks/useChat";
@@ -40,8 +41,9 @@ function Bubble({ m }: { m: ChatMessage }) {
     );
   }
   return (
-    <div className="flex justify-start">
-      <div className="max-w-[90%] space-y-2">
+    <div className="flex items-start justify-start gap-2.5">
+      <Avatar size={32} className="mt-0.5" />
+      <div className="max-w-[85%] space-y-2">
         <div className="rounded-2xl rounded-bl-md bg-slate-100 px-4 py-2.5 text-sm leading-relaxed dark:bg-white/[0.07]">
           {m.viaVoice && <Volume2 size={12} className="mr-1 inline text-brand-500" />}
           <Citations text={m.content} />

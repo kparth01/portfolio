@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { PDF_URL } from "../api";
 import { EducationCerts, OpenSourceCarousel } from "../components/Background";
 import Career from "../components/Career";
+const PHOTO_URL = "/parth-portrait.webp";
 import { ContactLinks } from "../components/Contact";
 import ParticleField from "../components/ParticleField";
 import Reveal from "../components/Reveal";
@@ -31,10 +32,10 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-6xl space-y-16 px-4 py-8 sm:px-6 sm:py-12">
       {/* hero: the resume's gradient panel */}
-      <section className="gradient-panel rounded-[2rem] px-6 py-10 text-white shadow-2xl shadow-g-violet/30 sm:px-10 sm:py-14">
+      <section className="gradient-panel rounded-[2rem] px-6 pt-10 text-white shadow-2xl shadow-g-violet/30 sm:px-10 sm:pt-14 lg:pb-0">
         <ParticleField />
-        <div className="relative grid items-center gap-10 lg:grid-cols-[1.35fr_1fr]">
-          <div className="space-y-5">
+        <div className="relative grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-6">
+          <div className="space-y-5 lg:pb-14">
             <Reveal>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-xs font-medium backdrop-blur">
                 <Sparkles size={12} /> From Java / Spring backends to Generative AI
@@ -63,16 +64,33 @@ export default function Dashboard() {
               <ContactLinks />
             </Reveal>
           </div>
-          <Reveal delay={200} className="rounded-2xl border border-white/25 bg-black/20 p-6 backdrop-blur-md">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Now</p>
-            <p className="mt-2 text-lg font-bold">Senior AI Engineer @ Accenture</p>
-            <ul className="mt-3 space-y-2 text-sm text-white/90">
-              <li>• Multilingual call-center speech-to-text + LLM insights</li>
-              <li>• ReAct RAG chatbot on Azure for 80K active users</li>
-              <li>• Grounded semantic retrieval on vector databases</li>
-              <li>• Team Lead for go-lives and cloud migrations</li>
-            </ul>
-          </Reveal>
+          {/* full portrait (background removed), standing on the bottom edge of the panel.
+              Phones: the "Now" card sits above the photo; from lg up it floats over the photo's lower-left. */}
+          <div className="relative -mx-6 flex flex-col items-end sm:-mx-10 lg:ml-0 lg:flex-row lg:justify-end">
+            <Reveal
+              delay={350}
+              className="z-10 mx-6 mb-2 self-stretch rounded-2xl border border-white/25 bg-black/25 p-4 backdrop-blur-md sm:mx-10 lg:absolute lg:-left-10 lg:bottom-10 lg:m-0 lg:max-w-[250px] lg:self-auto lg:bg-black/30"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">Now</p>
+              <p className="mt-1 text-sm font-bold leading-snug">Senior AI Engineer @ Accenture</p>
+              <ul className="mt-2 space-y-1 text-xs text-white/90">
+                <li>• Speech-to-text + LLM insights</li>
+                <li>• RAG chatbot for 80K users</li>
+                <li>• Team Lead for go-lives</li>
+              </ul>
+            </Reveal>
+            <Reveal delay={150} className="relative w-[min(80%,340px)] lg:w-full lg:max-w-[460px]">
+              <span aria-hidden className="absolute inset-x-[8%] bottom-0 top-[12%] rounded-full bg-white/25 blur-3xl" />
+              <img
+                src={PHOTO_URL}
+                alt="Parth Kansara"
+                width={760}
+                height={753}
+                fetchPriority="high"
+                className="relative block w-full drop-shadow-[0_20px_40px_rgb(30_10_60/0.45)]"
+              />
+            </Reveal>
+          </div>
         </div>
       </section>
 
