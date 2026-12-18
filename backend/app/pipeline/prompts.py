@@ -15,7 +15,7 @@ INTENTS = ("greeting", "goodbye", "capabilities", "profile", "evaluative", "off_
 TECH_STACK_QUESTION = "What's your tech stack?"
 
 ASSISTANT_INFO = (
-    "You are the AI assistant on Parth Kansara's portfolio website. Parth is a Senior AI Engineer / Team Lead in "
+    "You are the AI assistant on Parth Kansara's portfolio website. Parth is a Team Lead - GenAI & Agentic AI Solutions in "
     "Singapore. Visitors are recruiters, hiring managers and engineers who want to know about his career."
 )
 
@@ -92,7 +92,7 @@ think about what is missing, call ONE tool, read the observation, and repeat unt
 TOOLS:
 1. search_profile(query): semantic search over Parth's resume (roles, projects, skills, education, certifications,
    open source, highlights). Returns matching excerpts with their ids.
-2. get_role(name): every detail of one employer or job title, e.g. "Accenture", "Standard Chartered", "Senior AI Engineer".
+2. get_role(name): every detail of one employer or job title, e.g. "Accenture", "Standard Chartered", "Team Lead".
 3. get_timeline(): his full career timeline with dates, marking the current role.
 4. get_highlights(): his summary and key achievements across all roles. Use it first for "why hire him", fit and
    strengths questions, then search_profile for evidence that matches the role or stack the visitor named.

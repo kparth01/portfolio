@@ -29,3 +29,15 @@ def test_question_set_is_well_formed():
     qs = json.loads((Path(__file__).resolve().parents[1] / "eval" / "recruiter_questions.json").read_text())["questions"]
     assert len(qs) >= 40 and {q["category"] for q in qs} == {"recruiter", "hiring_manager", "trap"}
     assert all(q["question"] and q["expect_intent"] for q in qs)
+
+
+def test_v25_title_is_used_everywhere():
+    title = "Team Lead - GenAI & Agentic AI Solutions"
+    root = Path(__file__).resolve().parents[2]
+    data = load_resume(get_settings().resume_md)
+    assert data["title"] == title and data["experience"][0]["role"] == title
+    assert "Solution architecture" in data["skills"]["Architecture"]
+    html = (root / "frontend" / "index.html").read_text()
+    assert html.count(title.replace("&", "&amp;")) >= 5 and "Senior AI Engineer" not in html
+    from app.pipeline.prompts import ASSISTANT_INFO
+    assert title in ASSISTANT_INFO

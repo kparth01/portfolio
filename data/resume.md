@@ -1,6 +1,6 @@
 # Parth Kansara
 
-**Senior AI Engineer / Team Lead** · Singapore
+**Team Lead - GenAI & Agentic AI Solutions** · Singapore
 
 ## Contact
 
@@ -10,7 +10,7 @@
 
 ## Summary
 
-Senior AI Engineer and Team Lead based in Singapore with 11+ years of software engineering experience, growing from Java / Spring backend development in banking into Generative AI engineering. He has delivered impactful cloud and modernisation projects across Singapore's government and banking sectors, with banking clients including Standard Chartered, UOB and OCBC. At Accenture he architected an end-to-end GenAI system for APAC that cuts 3 days of manual work to under 5 minutes, and led the team behind a ReAct-based RAG chatbot on Azure for 5K+ active users. Skilled in Python, Java, React and the AWS and Azure clouds, he is adept at building scalable systems, driving migrations from legacy architectures and leading teams through go-live.
+Team Lead - GenAI & Agentic AI Solutions, based in Singapore, with 11+ years of software engineering experience, growing from Java / Spring backend development in banking into Generative AI engineering. He has delivered impactful cloud and modernisation projects across Singapore's government and banking sectors, with banking clients including Standard Chartered, UOB and OCBC. At Accenture he architected an end-to-end GenAI system for APAC that cuts 3 days of manual work to under 5 minutes, and led the team behind a ReAct-based RAG chatbot on Azure for 5K+ active users. Skilled in Python, Java, React and the AWS and Azure clouds, he is adept at building scalable systems, driving migrations from legacy architectures and leading teams through go-live.
 
 ## Awards
 
@@ -26,7 +26,7 @@ Senior AI Engineer and Team Lead based in Singapore with 11+ years of software e
 
 ### Accenture
 
-#### Senior AI Engineer
+#### Team Lead - GenAI & Agentic AI Solutions
 _Oct 2024 – Present · Singapore (On-site) · Full-time_
 
 > **GenAI delivery:** Architected and delivered an end-to-end GenAI system for APAC that cuts 3 days of manual work to under 5 minutes. Separately, led the team behind a RAG chatbot for 5K+ active users that improved business efficiency by 30%.
@@ -101,6 +101,7 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 - **Cloud:** AWS, Azure
 - **Programming Languages:** Python, Java, React
 - **Database:** Postgres, MySQL, Oracle DB, DynamoDB, Cassandra
+- **Architecture:** Solution architecture
 
 ## Education
 
@@ -128,4 +129,4 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 - Built production agentic AI at Accenture: a work chatbot with a REFUSE / ALLOW / CLARIFY prompt classifier plus evals and human-in-the-loop (HITL) review on the CLARIFY path, a LangGraph ReAct data agent that calls APIs through MCP, a ChartAgent that outputs bar and pie chart JSON, and a RAG Query Agent over Confluence and SharePoint.
 - Won the AABG Hackathon 2026 with PM Delivery Intelligence, an agentic AI application on AWS, and the SEA AWS Ignite Program 2023 with Team LamTat, both as a team of 4.
 - Led go-live activities as Team Lead and drove migrations of legacy and on-prem applications to AWS and Azure.
-- Career progression from Jr. Software Developer in Mumbai to Senior AI Engineer / Team Lead in Singapore across 11+ years.
+- Career progression from Jr. Software Developer in Mumbai to Team Lead - GenAI & Agentic AI Solutions in Singapore across 11+ years.

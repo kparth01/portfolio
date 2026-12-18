@@ -90,7 +90,7 @@ AWARD_SHORT = {
     "Winner, AABG Hackathon 2026": "Winner, AABG Hackathon 2026: agentic AI on AWS",
     "Winner, SEA AWS Ignite Program 2023": "Winner, SEA AWS Ignite Program 2023",
 }
-CLIENTS = {("Accenture", "Senior AI Engineer"): "Government, UBS Bank",
+CLIENTS = {("Accenture", "Team Lead - GenAI & Agentic AI Solutions"): "Government, UBS Bank",
            ("Aurionpro", "Software Developer"): "via Integro Technology"}
 
 # Key technologies set in bold inside experience bullets (longest first so "Spring Boot" wins over "Spring").
@@ -239,9 +239,10 @@ def _draw_page(canv, doc, data: dict) -> None:
     name = Paragraph(escape(data["name"]), S["name"])
     name.wrapOn(canv, 110 * mm, 40)
     name.drawOn(canv, x, top - 13 * mm)
-    title = Paragraph(f"{escape(data['title'] or data['headline'])} · {escape(data['location'])}", S["title"])
-    title.wrapOn(canv, 110 * mm, 30)
-    title.drawOn(canv, x, top - 20 * mm)
+    # the title is long, so the location goes on its own line instead of running into Work Authorization
+    title = Paragraph(f"{escape(data['title'] or data['headline'])}<br/>{escape(data['location'])}", S["title"])
+    title.wrapOn(canv, 80 * mm, 40)
+    title.drawOn(canv, x, top - 20 * mm - (title.height - S["title"].leading))
 
     lines = [f'<link href="{escape(c["href"])}" color="#1f4e79">{escape(c["value"])}</link>'
              for c in data.get("contact", [])]

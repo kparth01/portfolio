@@ -8,15 +8,15 @@ RESUME = get_settings().resume_md.read_text(encoding="utf-8")  # temp copy of da
 def test_parser_extracts_all_roles_with_metadata():
     data = parse_resume(RESUME)
     roles = [(r["company"], r["role"]) for r in data["experience"]]
-    assert ("Accenture", "Senior AI Engineer") in roles
+    assert ("Accenture", "Team Lead - GenAI & Agentic AI Solutions") in roles
     assert ("Standard Chartered Bank", "Sr. Software Developer (Contract)") in roles
     assert ("Aurionpro", "Jr. Software Developer") in roles
     assert len(roles) == 6
     first = data["experience"][0]
     assert first["start"] == "Oct 2024" and first["end"] == "Present"
     assert "Singapore" in first["location"]
-    assert data["title"] == "Senior AI Engineer / Team Lead" and data["location"] == "Singapore"
-    assert list(data["skills"]) == ["AI", "Cloud", "Programming Languages", "Database"]
+    assert data["title"] == "Team Lead - GenAI & Agentic AI Solutions" and data["location"] == "Singapore"
+    assert list(data["skills"]) == ["AI", "Cloud", "Programming Languages", "Database", "Architecture"]
     assert data["skills"]["Programming Languages"] == ["Python", "Java", "React"]
     assert data["skills"]["AI"] == ["Ollama", "OpenAI", "Whisper", "Deepgram", "ElevenLabs", "Claude"]
 
@@ -82,7 +82,7 @@ def test_chunks_carry_section_role_and_period_metadata():
             "Open Source"} <= sections
     exp = [c for c in chunks if c.section == "Experience"]
     assert all(c.company and c.role and c.period for c in exp)
-    sai = next(c for c in exp if c.role == "Senior AI Engineer")
+    sai = next(c for c in exp if c.role == "Team Lead - GenAI & Agentic AI Solutions")
     assert "3 days of manual work" in sai.text and "Oct 2024" in sai.text and sai.text.startswith("Section: Experience")
     assert "RAG knowledge-base chatbot:" in sai.text and "UBS Bank" in sai.text
 

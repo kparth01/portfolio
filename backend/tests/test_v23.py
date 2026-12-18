@@ -90,7 +90,7 @@ def test_agentic_work_is_a_flagged_project_and_reaches_the_chatbot():
     for term in ("REFUSE, ALLOW or CLARIFY", "LangGraph ReAct data agent", "MCP", "ChartAgent", "bar and pie chart JSON",
                  "RAG Query Agent over Confluence and SharePoint", "evals", "human-in-the-loop (HITL)"):
         assert term in agentic[1]["description"]
-    chunk = next(c for c in chunk_resume(md.read_text()) if c.role == "Senior AI Engineer")
+    chunk = next(c for c in chunk_resume(md.read_text()) if c.role == "Team Lead - GenAI & Agentic AI Solutions")
     assert "ChartAgent" in chunk.text
     # the APAC system is not called agentic anywhere in the profile, so it stays out of the agentic work
     apac = next(p for p in sai["projects"] if "APAC" in p["name"])
@@ -167,7 +167,7 @@ def test_agentic_work_has_its_own_chunk_and_prompts_forbid_calling_other_work_ag
 
     chunks = chunk_resume(get_settings().resume_md.read_text())
     own = [c for c in chunks if c.extra.get("agentic")]
-    assert len(own) == 2 and {c.role for c in own} == {"Senior AI Engineer"}
+    assert len(own) == 2 and {c.role for c in own} == {"Team Lead - GenAI & Agentic AI Solutions"}
     assert any("Agentic AI work in production" in c.text and "MCP" in c.text for c in own)
     assert "APAC" not in own[0].text
     for prompt in (SYSTEM_PROMPT, PITCH_PROMPT):

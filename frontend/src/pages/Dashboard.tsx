@@ -4,6 +4,7 @@ import { PDF_URL } from "../api";
 import { EducationCerts, OpenSourceCarousel } from "../components/Background";
 import Career from "../components/Career";
 import Awards from "../components/Awards";
+import CaseStudy from "../components/CaseStudy";
 import CredibilityStrip from "../components/CredibilityStrip";
 import PipelineDiagram from "../components/PipelineDiagram";
 import avatarPng from "../assets/parth-avatar.png";
@@ -73,14 +74,15 @@ export default function Dashboard() {
               <h1 className="text-4xl font-extrabold tracking-tight drop-shadow-sm sm:text-5xl xl:text-6xl">Parth Kansara</h1>
             </Reveal>
             <Reveal delay={80}>
-              <p className="text-xl font-semibold text-white/95 sm:text-2xl">{resume?.title ?? "Senior AI Engineer / Team Lead"}</p>
+              <p className="text-xl font-semibold text-white/95 sm:text-2xl">{resume?.title ?? "Team Lead - GenAI & Agentic AI Solutions"}</p>
               <div className="mt-3 h-px w-48 bg-white/60" />
             </Reveal>
             <Reveal delay={160}>
               <p className="flex items-center gap-1.5 text-sm text-white/85"><MapPin size={14} /> Singapore</p>
             </Reveal>
             <Reveal delay={220}>
-              <p className="max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-base">
+              <p data-headline className="max-w-xl text-lg font-bold text-white sm:text-xl">I design and ship agentic AI systems.</p>
+              <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-base">
                 11+ years from banking backends to GenAI: an APAC GenAI system and a RAG chatbot used by 5K+ people.
               </p>
             </Reveal>
@@ -93,12 +95,13 @@ export default function Dashboard() {
             <Reveal delay={340} className="max-w-xl rounded-2xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-md">
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                 <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">Now</span>
-                <span className="font-bold">Senior AI Engineer @ Accenture</span>
+                <span className="font-bold">{resume?.title ?? "Team Lead - GenAI & Agentic AI Solutions"} @ Accenture</span>
               </p>
               <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/85">
                 <li>• APAC GenAI: 3 days → under 5 min</li>
                 <li>• RAG chatbot for 5K+ users</li>
                 <li>• Guardrails: 45% → 87% accuracy</li>
+                <li>• AABG Hackathon 2026 winner</li>
               </ul>
             </Reveal>
           </div>
@@ -134,6 +137,8 @@ export default function Dashboard() {
             <Reveal><SectionTitle kicker="Career" title="Roles & impact" /></Reveal>
             <Career roles={resume.experience} />
           </section>
+
+          <CaseStudy />
 
           <section>
             <EducationCerts resume={resume} />

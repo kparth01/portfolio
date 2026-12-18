@@ -14,6 +14,7 @@ const GROUP_STYLE: Record<string, string> = {
   Cloud: "from-g-blue/25 to-sky-400/20 border-g-blue/40",
   "Programming Languages": "from-g-violet/25 to-g-blue/25 border-g-violet/40",
   Database: "from-g-purple/25 to-g-pink/20 border-g-purple/40",
+  Architecture: "from-amber-400/25 to-g-pink/20 border-amber-400/40",
 };
 
 /**
