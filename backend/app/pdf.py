@@ -79,8 +79,8 @@ S = {
                           bulletIndent=0, bulletFontName="Helvetica", bulletFontSize=7.8),
 }
 
-BACKGROUND_POINTS = ["11+ years in software", "Generative AI & RAG", "LLM & speech AI", "Java / Spring Boot",
-                     "AWS & Azure cloud", "Team Lead, go-lives"]
+BACKGROUND_POINTS = ["Generative AI & RAG", "LLM & speech AI", "Java / Spring Boot", "AWS & Azure cloud",
+                     "Team Lead, go-lives"]
 FUNCTIONAL = ["GenAI & RAG", "Microservices", "Cloud migration", "Solution design", "Team leadership"]
 INDUSTRY = ["Banking & finance", "Government", "Consulting", "Transport"]
 CLIENTS = {("Accenture", "Senior AI Engineer"): "Government, UBS",
@@ -92,7 +92,7 @@ _TECH = sorted([
     "Azure Cloud", "Azure App Services", "Azure Blob Storage", "Azure", "AWS Lambda", "AWS API Gateway", "AWS",
     "SNS", "SQS", "DynamoDB", "ReactJS", "Ant Design", "PostgreSQL", "Cassandra", "Gradle", "Maven", "JPA", "OPA",
     "Camunda", "JUnit", "Mockito", "SonarQube", "JaCoCo", "Jenkins", "GitLab", "Nexus Repository", "RAG", "ReAct",
-    "RESTful", "SGD 500K", "5K+", r"JDK \d+(?:\.\d+)?",
+    "RESTful", "SGD 500K", "5K+", "40% faster", "team of 5", "team of 4 developers", r"JDK \d+(?:\.\d+)?",
 ], key=len, reverse=True)
 _TECH_RE = re.compile(r"(?<![\w-])(" + "|".join(t if "\\" in t else re.escape(t) for t in _TECH) + r")(?!\w)")
 

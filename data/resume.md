@@ -24,6 +24,7 @@ _Oct 2024 – Present · Singapore (On-site) · Full-time_
 Clients include a government agency and UBS Bank.
 
 - **Multilingual call-center analytics:** Speech-to-text and GPT-4o pipeline (Whisper, LangChain, LangGraph, Python) that turns English and non-English customer calls into insights and top-category analytics.
+- **APAC speech AI delivery:** Architected and led a team of 4 developers to deliver the solution for APAC languages like Cantonese and Mandarin, and designed the end-to-end flow from the AI models to the database and on to the UI.
 - **Customer insight extraction:** LLM-driven workflows and prompt engineering that extract sentiment, customer intent, key insights and satisfaction metrics.
 - **RAG knowledge-base chatbot:** ReAct-based RAG chatbot on Azure Cloud used by 5K+ active users, answering questions on compliance, onboarding, technical topics and organisational processes.
 - **Grounded semantic retrieval:** Vector-database retrieval for contextual, grounded AI responses, with prompt optimisation to reduce hallucinations.
@@ -32,9 +33,10 @@ Clients include a government agency and UBS Bank.
 #### App Development Specialist
 _Oct 2021 – Oct 2024 · Singapore · Full-time_
 
-> **Cloud notification platform:** Designed and led, from scratch, an AWS notification platform (Spring Boot, Lambda, SNS, SQS, DynamoDB) sending SMS, e-mail and push, with a ReactJS admin portal.
+> **Cloud notification platform:** Designed and led, from scratch, an AWS notification platform (Spring Boot, Lambda, SNS, SQS, DynamoDB) sending SMS, e-mail and push, managing a team of 5 and achieving 40% faster notification delivery throughput than the legacy system.
 
 - **Cloud notification platform:** As Lead Backend Engineer, designed and architected from scratch a system sending SMS, e-mail and push notifications with Spring Boot (JDK 17), AWS Lambda, SNS, SQS and DynamoDB for reporting.
+- **Team and performance:** Managed a team of 5 people to develop the notification service, which achieved 40% faster notification delivery throughput than the legacy system.
 - **Notification admin portal:** Built the notification module's Admin Portal from scratch in ReactJS (Ant Design).
 - **Legacy reporting modernisation:** Converted legacy code into Spring Boot reporting apps deployed on the AWS cloud.
 - **API gateway and network security:** Set up AWS API Gateway and network security to expose backend APIs for public and private use.
