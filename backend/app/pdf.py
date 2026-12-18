@@ -83,6 +83,8 @@ BACKGROUND_POINTS = ["Generative AI & RAG", "LLM & speech AI", "Java / Spring Bo
                      "Team Lead, go-lives"]
 FUNCTIONAL = ["GenAI & RAG", "Microservices", "Cloud migration", "Solution design", "Team leadership"]
 INDUSTRY = ["Banking & finance", "Government", "Consulting", "Transport"]
+# PDF-only line under the contact details (not in resume.md, so the site and chatbot don't show it)
+WORK_AUTH = "Singapore (Employment Pass), USA (B1/B2 Visa)"
 CLIENTS = {("Accenture", "Senior AI Engineer"): "Government, UBS",
            ("Aurionpro", "Software Developer"): "via Integro Technology"}
 
@@ -225,8 +227,11 @@ def _draw_page(canv, doc, data: dict) -> None:
 
     lines = [f'<link href="{escape(c["href"])}" color="#1f4e79">{escape(c["value"])}</link>'
              for c in data.get("contact", [])]
+    first, _, rest = WORK_AUTH.partition(", ")  # break after the Singapore pass, never inside it
+    lines.append(f"<b>Work Authorization:</b> {escape(first)},<br/>{escape(rest)}" if rest
+                 else f"<b>Work Authorization:</b> {escape(WORK_AUTH)}")
     contact = Paragraph("<br/>".join(lines), S["contact"])
-    cw = 62 * mm
+    cw = 72 * mm  # starts right of the title line (which ends near 121 mm)
     _, ch = contact.wrap(cw, 60)
     contact.drawOn(canv, PAGE_W - MARGIN_X - cw, top - 4 * mm - ch)
 
