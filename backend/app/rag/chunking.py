@@ -68,6 +68,11 @@ def _pack_bullets(header: str, bullets: list[str], max_tokens: int, overlap: int
     return texts
 
 
+def _is_current(role: dict) -> bool:
+    end = (role.get("end") or role.get("period", "").split("–")[-1]).strip().lower()
+    return end in {"present", "current", "now", "today"}
+
+
 def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1) -> list[Chunk]:
     data = parse_resume(markdown)
     name = data["name"] or "Parth Kansara"
@@ -89,11 +94,18 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
             header += f"\n{r['note']}"
         if r.get("featured"):
             header += f"\nKey delivery / impact: {r['featured']['name']}: {r['featured']['description']}"
+        current = _is_current(r)
+        if current:
+            # say it in words: "Present" alone embeds poorly against "what is he currently working on / doing now"
+            header += (f"\nCurrent role: this is {name}'s current job. He currently works at {r['company']} as "
+                       f"{r['role']}; this is what he is working on now.")
         for text in _pack_bullets(header, r["bullets"], max_tokens, overlap_bullets):
-            add(text, "Experience", company=r["company"], role=r["role"], period=r["period"], location=r["location"])
+            add(text, "Experience", company=r["company"], role=r["role"], period=r["period"], location=r["location"],
+                extra={"current": True} if current else {})
 
     if data["experience"]:
-        lines = [f"- {r['role']} at {r['company']}, {r['period']}, {r['location']}" for r in data["experience"]]
+        lines = [f"- {r['role']} at {r['company']}, {r['period']}, {r['location']}"
+                 + (" (current role)" if _is_current(r) else "") for r in data["experience"]]
         header = f"Section: Career Timeline | {name} | roles from most recent to earliest"
         for text in _pack_bullets(header, [l[2:] for l in lines], max_tokens, 0):
             add(text, "Career Timeline")

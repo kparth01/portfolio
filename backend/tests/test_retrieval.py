@@ -57,3 +57,33 @@ def test_ingestion_is_idempotent(tmp_path):
     loaded = VectorStore.load(s.vectorstore_dir)
     assert loaded.chunks == second.chunks
     assert loaded.embedder_name == "stub-hash-4096"
+
+
+def test_current_role_intent_detection():
+    from app.rag.retrieval import is_current_role_question as current
+
+    for q in ["what is he currently working on", "What's his current role?", "where does he work now",
+              "ok what he is currently working on", "what is he doing these days", "Who is his employer at the moment?"]:
+        assert current(q), q
+    for q in ["Does he know Python?", "Has he worked at Google?", "What certification does he hold?",
+              "Tell me about the SGD 500K savings", "Where did he study?"]:
+        assert not current(q), q
+
+
+def test_real_resume_marks_and_pins_the_current_role():
+    from app.rag.chunking import chunk_resume
+
+    settings = get_settings()
+    chunks = [c.to_dict() for c in chunk_resume(settings.resume_md.read_text(encoding="utf-8"))]
+    current = [c for c in chunks if c["extra"].get("current")]
+    assert [(c["company"], c["role"]) for c in current] == [("Accenture", "Senior AI Engineer")]
+    assert "currently works at Accenture" in current[0]["text"]
+    timeline = next(c for c in chunks if c["section"] == "Career Timeline")
+    assert "Oct 2024 – Present, Singapore (On-site) (current role)" in timeline["text"]
+
+    emb = StubEmbedder()
+    store = VectorStore.build(emb.embed([c["text"] for c in chunks]), chunks, emb.name)
+    for q in ["what is he currently working on", "what's his current role", "where does he work now"]:
+        hits = Retriever(store, emb, top_k=5, threshold=0.99).retrieve(q)  # threshold no chunk can pass
+        assert hits and hits[0].chunk["company"] == "Accenture" and hits[0].chunk["extra"].get("current"), q
+    assert Retriever(store, emb, top_k=5, threshold=0.99).retrieve("Has he worked at Google?") == []

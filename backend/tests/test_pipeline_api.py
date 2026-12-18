@@ -10,7 +10,7 @@ from tests.conftest import FakeLLM, hit
 
 CHUNKS = [
     {"id": "c1", "text": "Senior AI Engineer at Accenture. Whisper and GPT pipeline.", "section": "Experience",
-     "role": "Senior AI Engineer", "company": "Accenture", "period": "Oct 2024 – Present"},
+     "role": "Senior AI Engineer", "company": "Accenture", "period": "Oct 2024 – Present", "extra": {"current": True}},
     {"id": "c2", "text": "Java Spring bank savings at Aurionpro.", "section": "Experience",
      "role": "Software Developer", "company": "Aurionpro", "period": "Oct 2016 – Nov 2018"},
 ]
@@ -104,3 +104,52 @@ def test_not_in_profile_reply_is_gentle_and_covers_model_phrase():
     assert "I can only help with questions about his experience, skills, projects and career." in NOT_IN_PROFILE
     assert is_not_in_profile(MODEL_NOT_IN_PROFILE) and is_not_in_profile(NOT_IN_PROFILE)
     assert guard_output(MODEL_NOT_IN_PROFILE, "context").text == NOT_IN_PROFILE
+
+
+# --- current-role questions (live bug: "ok what he is currently working on" got "not in profile") ---------------
+import pytest  # noqa: E402
+
+CURRENT_QUESTIONS = [
+    "What is he currently working on?",
+    "What's his current role?",
+    "Where does he work now?",
+    "ok what he is currently working on",
+    "what is he doing these days",
+]
+
+
+@pytest.mark.parametrize("question", CURRENT_QUESTIONS)
+def test_current_role_questions_answer_from_the_current_role(keyword_embedder, question):
+    # The keyword embedder scores these questions ~0 against every chunk, like the weak live match:
+    # the current-role chunk must still reach the model, first, and the answer must be grounded.
+    llm = FakeLLM(["He is a Senior AI Engineer at Accenture [1].", "1. yes"])
+    r = _pipeline(keyword_embedder, llm).run(question, "s-now")
+    context = llm.calls[0][-1]["content"]
+    assert "Senior AI Engineer at Accenture" in context
+    assert r.grounded and "Accenture" in r.answer
+    assert r.sources[0]["company"] == "Accenture" and r.sources[0]["role"] == "Senior AI Engineer"
+
+
+def test_current_role_follow_up_after_another_topic_is_not_hijacked(keyword_embedder):
+    llm = FakeLLM([
+        "His banking automation at Aurionpro delivered savings [1].", "1. yes",
+        "He is currently a Senior AI Engineer at Accenture [1].", "1. yes",
+    ])
+    p = _pipeline(keyword_embedder, llm)
+    first = p.run("Tell me about the bank savings", "s-follow")
+    assert first.grounded and first.sources[0]["company"] == "Aurionpro"
+    r = p.run("ok what he is currently working on", "s-follow")
+    assert r.grounded and r.sources[0]["company"] == "Accenture"
+    assert "Senior AI Engineer at Accenture" in llm.calls[2][-1]["content"]
+
+
+def test_unrelated_follow_up_does_not_borrow_previous_topic(keyword_embedder):
+    from app.pipeline.chat import is_referential_follow_up
+
+    assert is_referential_follow_up("tell me more about that")
+    assert not is_referential_follow_up("ok what he is currently working on")
+    llm = FakeLLM(["His banking automation at Aurionpro delivered savings [1].", "1. yes"])
+    p = _pipeline(keyword_embedder, llm)
+    p.run("Tell me about the bank savings", "s-new-topic")
+    r = p.run("Has he cooked for a restaurant?", "s-new-topic")
+    assert r.answer == NOT_IN_PROFILE and len(llm.calls) == 2  # no model call for the unrelated question

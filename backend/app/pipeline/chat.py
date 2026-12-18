@@ -25,6 +25,15 @@ _NOT_IN_PROFILE_PARAPHRASE = re.compile(
 )
 
 
+# Only short follow-ups that point back at the last topic ("tell me more", "what about that?") borrow the previous
+# question for retrieval; a new question ("ok what is he currently working on") must not drag the old topic in.
+_REFERENTIAL = re.compile(r"\b(it|that|this|those|these|there|them|more|else|same|which|why|how so|and)\b", re.IGNORECASE)
+
+
+def is_referential_follow_up(message: str) -> bool:
+    return len(message.split()) <= 8 and bool(_REFERENTIAL.search(message))
+
+
 def is_not_in_profile(answer: str) -> bool:
     return bool(_NOT_IN_PROFILE_PARAPHRASE.search(answer))
 
@@ -83,7 +92,7 @@ class ChatPipeline:
         try:
             # 2. retrieve; for short follow-ups also try with the previous user question
             hits = self.retriever.retrieve(message)
-            if not hits and history:
+            if not hits and history and is_referential_follow_up(message):
                 prev_user = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
                 if prev_user:
                     hits = self.retriever.retrieve(f"{prev_user} {message}")
