@@ -9,7 +9,7 @@ claim-level hallucination check and output guardrails, and it supports voice in 
 - **Frontend:** React + Vite + TypeScript + Tailwind v4, with dark/light mode
 - **Data:** `data/resume.md` (source of truth) → `data/resume.pdf` + `data/vectorstore/`
 
-## Design (v4)
+## Design (v6)
 
 The site is dark by default, with a light theme available from the toggle. The hero panel uses the
 purple → pink → blue gradient from Parth's PDF resume, under the title **Sr. AI Engineer / Team Lead**.
@@ -32,10 +32,13 @@ carry a **Recent** label; earlier roles are dimmed. On phones the line moves to 
 Education, Certifications and an Open Source carousel follow. Open Source has a GitHub link for each local repo
 whose remote was found on the machine, plus the investment advisor's live demo.
 
-**Photo:** the hero shows Parth's full portrait with the background removed (macOS Vision subject lift), standing
-on the bottom edge of the gradient panel over a soft pink → violet → blue glow. Assets: `frontend/src/assets/parth-portrait.png`
-(transparent PNG) plus a WebP copy (~33 KB) that browsers load first. The original photo is not in git. The "Now" card floats
-over it on desktop and sits above it on phones. A head-and-shoulders crop (`parth.webp`) is the chat's avatar.
+**Hero (poster style):** a black panel that stays black in both themes. An oversized "PARTH / KANSARA" in heavy
+uppercase type fills the left side, with "KANSARA" in the pink → violet → blue gradient; a gradient hairline and a
+glow behind the portrait carry the accent. The portrait, with its background removed (macOS Vision subject lift),
+stands on the panel's bottom edge on the right (`frontend/src/assets/parth-portrait.png`, transparent PNG, plus a
+~33 KB WebP that browsers load first; the original photo is not in git). The name scales with the viewport. On phones
+everything stacks: name, details, the "Now" card, then the portrait. A head-and-shoulders crop (`parth.webp`) is the
+chat's avatar.
 
 **Contact:** LinkedIn, e-mail and phone come from the `## Contact` section of `resume.md` and are shown in the hero
 and footer. They are deliberately **not** indexed for the chatbot: contact questions ("How can I reach him?") are
