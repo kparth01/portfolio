@@ -22,6 +22,7 @@ export interface OpenSourceProject {
   name: string;
   description: string;
   links: { label: string; url: string }[];
+  top: boolean;
 }
 
 export interface Resume {

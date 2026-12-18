@@ -116,8 +116,9 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
         bullets = []
         for p in data["open_source"]:
             links = ", ".join(f"{l['label']}: {l['url']}" for l in p["links"])
-            bullets.append(f"{p['name']}: {p['description']}" + (f" ({links})" if links else ""))
-        for text in _pack_bullets(f"Section: Open Source | {name} | agentic AI projects on GitHub", bullets,
+            label = f"{p['name']} (one of his top projects)" if p.get("top") else p["name"]
+            bullets.append(f"{label}: {p['description']}" + (f" ({links})" if links else ""))
+        for text in _pack_bullets(f"Section: Open Source | {name} | open source / side projects on GitHub and the VS Code Marketplace", bullets,
                                   max_tokens, overlap_bullets):
             add(text, "Open Source")
 

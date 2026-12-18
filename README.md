@@ -9,7 +9,7 @@ claim-level hallucination check and output guardrails, and it supports voice in 
 - **Frontend:** React + Vite + TypeScript + Tailwind v4, with dark/light mode
 - **Data:** `data/resume.md` (source of truth) → `data/resume.pdf` + `data/vectorstore/`
 
-## Design (v10)
+## Design (v11)
 
 The site is dark by default, with a light theme available from the toggle. The hero panel uses the
 purple → pink → blue gradient from Parth's PDF resume, under the title **Sr. AI Engineer / Team Lead**.
@@ -29,8 +29,11 @@ downloadable from the hero, navbar and footer). The career timeline runs down th
 on the left (company, title, dates, place) and one delivery/impact box on the right, taken from the `> **Title:** …`
 line under the role in `resume.md`. Roles from roughly 2021 on (both Accenture roles and Standard Chartered) glow and
 carry a **Recent** label; earlier roles are dimmed. On phones the line moves to the left and the card and box stack.
-Education, Certifications and an Open Source carousel follow. Open Source has a GitHub link for each local repo
-whose remote was found on the machine, plus the investment advisor's live demo.
+Education, Certifications and an Open Source carousel follow. The carousel shows Parth's three top projects first,
+each with a "Top project" badge: Investment advisor (GitHub + live demo), Ollama Codex (a free VS Code extension: a
+local agentic AI coding copilot on Ollama; GitHub + VS Code Marketplace) and Meeting summary assistant (GitHub), then
+agentic-ai-reel-maker. In `resume.md` a project is marked top by starting its description with "Top project."; the
+parser sets `top`, orders top projects first and the chatbot's Open Source chunk names them as his top projects.
 
 **Hero:** one full-width rounded pink → violet gradient name card with particles. On the left: "Parth Kansara" in
 large bold white, the title over a thin divider, Singapore, the intro, the Ask my AI / Download PDF buttons followed by

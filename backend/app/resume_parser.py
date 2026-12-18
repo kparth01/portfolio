@@ -102,10 +102,16 @@ def parse_resume(text: str) -> dict:
         elif section == "open source" and item is not None:
             if m := _BOLD_LEAD.match(item):
                 desc, links = _split_links(m.group(2))
-                data["open_source"].append({"name": m.group(1).strip(), "description": desc, "links": links})
+                # "Top project." at the start of the description marks one of Parth's top projects
+                top = desc.lower().startswith("top project.")
+                if top:
+                    desc = desc[len("top project."):].strip()
+                data["open_source"].append({"name": m.group(1).strip(), "description": desc, "links": links, "top": top})
         elif section == "highlights" and item is not None:
             data["highlights"].append(item)
 
+    # top projects first, otherwise in the order written
+    data["open_source"].sort(key=lambda p: not p["top"])
     data["summary"] = " ".join(summary_lines)
     all_skills = list(dict.fromkeys(s for group in data["skills"].values() for s in group))
     for r in data["experience"]:

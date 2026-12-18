@@ -32,10 +32,18 @@ def test_parser_reads_projects_notes_and_new_sections():
     assert "University of Mumbai" in data["education"][0]["detail"]
     assert data["certifications"] == ["AWS Cloud Practitioner Certified"]
     oss = {p["name"]: p for p in data["open_source"]}
-    assert set(oss) == {"agentic-ai-reel-maker", "agentic-ai-meeting-summary-agent", "agentic-ai-investment-advisor-expert"}
+    names = [p["name"] for p in data["open_source"]]
+    # the three top projects come first, in Parth's order; reel-maker follows
+    assert names == ["Investment advisor", "Ollama Codex", "Meeting summary assistant", "agentic-ai-reel-maker"]
+    assert [oss[n]["top"] for n in names] == [True, True, True, False]
+    assert not any(oss[n]["description"].lower().startswith("top project") for n in names)
     assert oss["agentic-ai-reel-maker"]["links"] == []
-    assert [l["label"] for l in oss["agentic-ai-investment-advisor-expert"]["links"]] == ["GitHub", "Live demo"]
-    assert "[" not in oss["agentic-ai-meeting-summary-agent"]["description"]
+    assert [l["label"] for l in oss["Investment advisor"]["links"]] == ["GitHub", "Live demo"]
+    assert oss["Ollama Codex"]["links"] == [
+        {"label": "GitHub", "url": "https://github.com/kparth01/agentic-ai-ollama-copilot"},
+        {"label": "VS Code Marketplace", "url": "https://marketplace.visualstudio.com/items?itemName=kparth01.ollama-codex"},
+    ]
+    assert "[" not in oss["Meeting summary assistant"]["description"]
     # one featured delivery/impact line per role for the site
     assert all(r["featured"] and r["featured"]["name"] and r["featured"]["description"] for r in data["experience"])
     assert data["experience"][0]["featured"]["name"] == "RAG chatbot and speech analytics"

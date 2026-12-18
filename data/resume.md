@@ -104,9 +104,10 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 
 ## Open Source
 
+- **Investment advisor:** Top project. Multi-agent investment advisor built with LangGraph (agentic-ai-investment-advisor-expert), with a human-like chat interface (demo uses hypothetical data). [GitHub](https://github.com/kparth01/agentic-ai-investment-advisor-expert) [Live demo](https://agentic-ai-investment-advisor-expert-production.up.railway.app/)
+- **Ollama Codex:** Top project. Free VS Code extension: a local agentic AI coding copilot that runs on Ollama models, with no cloud API. [GitHub](https://github.com/kparth01/agentic-ai-ollama-copilot) [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=kparth01.ollama-codex)
+- **Meeting summary assistant:** Top project. Agent (agentic-ai-meeting-summary-agent) that turns a meeting transcript into a summary, action items and sentiment analysis, served through a FastAPI web app and API. [GitHub](https://github.com/kparth01/agentic-ai-meeting-summary-agent)
 - **agentic-ai-reel-maker:** Agentic AI project for making short video reels.
-- **agentic-ai-meeting-summary-agent:** Agent that turns a meeting transcript into a summary, action items and sentiment analysis, served through a FastAPI web app and API. [GitHub](https://github.com/kparth01/agentic-ai-meeting-summary-agent)
-- **agentic-ai-investment-advisor-expert:** LangGraph multi-agent investment advisor with a human-like chat interface (demo uses hypothetical data). [GitHub](https://github.com/kparth01/agentic-ai-investment-advisor-expert) [Live demo](https://agentic-ai-investment-advisor-expert-production.up.railway.app/)
 
 ## Highlights
 

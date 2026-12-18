@@ -150,7 +150,8 @@ def build_pdf(md_path: Path, pdf_path: Path) -> Path:
     for p in data["open_source"]:
         links = " · ".join(f'<link href="{escape(l["url"])}" color="#4472c4">{escape(l["label"])}</link>'
                            for l in p["links"])
-        story.append(_bullet(f"<b>{escape(p['name'])}:</b> {escape(p['description'])}" + (f" {links}" if links else "")))
+        top = ' <font color="#c026d3">(top project)</font>' if p.get("top") else ""
+        story.append(_bullet(f"<b>{escape(p['name'])}</b>{top}<b>:</b> {escape(p['description'])}" + (f" {links}" if links else "")))
 
     story += [Spacer(1, 4), Paragraph("HIGHLIGHTS", S["h2"])]
     story += [_bullet(_inline(h)) for h in data["highlights"]]
