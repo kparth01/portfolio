@@ -10,7 +10,7 @@
 
 ## Summary
 
-Sr. AI Engineer and Team Lead based in Singapore with 11+ years of software engineering experience, growing from Java / Spring backend development in banking into Generative AI engineering. He has delivered impactful cloud and modernisation projects across Singapore's government and banking sectors, with banking clients including Standard Chartered, UOB and OCBC. At Accenture he builds speech-to-text and LLM pipelines (Whisper, GPT-4o, LangChain, LangGraph), a RAG chatbot used by 80K active users, and grounded semantic retrieval systems. Skilled in Python, Java, React and the AWS and Azure clouds, he is adept at building scalable systems, driving migrations from legacy architectures and leading teams through go-live.
+Sr. AI Engineer and Team Lead based in Singapore with 11+ years of software engineering experience, growing from Java / Spring backend development in banking into Generative AI engineering. He has delivered impactful cloud and modernisation projects across Singapore's government and banking sectors, with banking clients including Standard Chartered, UOB and OCBC. At Accenture he builds speech-to-text and LLM pipelines (Whisper, GPT-4o, LangChain, LangGraph), a RAG chatbot used by 5K+ active users, and grounded semantic retrieval systems. Skilled in Python, Java, React and the AWS and Azure clouds, he is adept at building scalable systems, driving migrations from legacy architectures and leading teams through go-live.
 
 ## Experience
 
@@ -19,13 +19,13 @@ Sr. AI Engineer and Team Lead based in Singapore with 11+ years of software engi
 #### Senior AI Engineer
 _Oct 2024 – Present · Singapore (On-site) · Full-time_
 
-> **RAG chatbot and speech analytics:** Delivered a ReAct-based RAG chatbot on Azure used by 80K active users, and a Whisper + GPT-4o pipeline that turns multilingual call-center audio into customer insights.
+> **RAG chatbot and speech analytics:** Delivered a ReAct-based RAG chatbot on Azure used by 5K+ active users, and a Whisper + GPT-4o pipeline that turns multilingual call-center audio into customer insights.
 
 Clients include a government agency and UBS Bank.
 
 - **Multilingual call-center analytics:** Speech-to-text and GPT-4o pipeline (Whisper, LangChain, LangGraph, Python) that turns English and non-English customer calls into insights and top-category analytics.
 - **Customer insight extraction:** LLM-driven workflows and prompt engineering that extract sentiment, customer intent, key insights and satisfaction metrics.
-- **RAG knowledge-base chatbot:** ReAct-based RAG chatbot on Azure Cloud used by 80K active users, answering questions on compliance, onboarding, technical topics and organisational processes.
+- **RAG knowledge-base chatbot:** ReAct-based RAG chatbot on Azure Cloud used by 5K+ active users, answering questions on compliance, onboarding, technical topics and organisational processes.
 - **Grounded semantic retrieval:** Vector-database retrieval for contextual, grounded AI responses, with prompt optimisation to reduce hallucinations.
 - **DevOps automation:** Python pipelines that automate repetitive manual GitLab DevOps tasks and improve operational efficiency.
 
@@ -110,7 +110,7 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 
 ## Highlights
 
-- Built a RAG knowledge-base chatbot at Accenture used by 80K active users.
+- Built a RAG knowledge-base chatbot at Accenture used by 5K+ active users.
 - Delivered automation of manual banking processes that contributed to more than SGD 500K in annual savings (Aurionpro / Integro Technology).
 - Designed and architected a cloud notification platform from scratch (SMS, e-mail, push) as Lead Backend Engineer at Accenture.
 - Built a multilingual call-center speech-to-text and LLM insights pipeline with Whisper and GPT-4o at Accenture.

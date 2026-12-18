@@ -14,7 +14,7 @@ import { useResume } from "../hooks/useResume";
 const STATS = [
   { icon: Briefcase, value: "11+", label: "Years in software engineering" },
   { icon: Building2, value: "4", label: "Companies: Accenture, SCB, MSI Global, Aurionpro" },
-  { icon: MessagesSquare, value: "80K", label: "Active users on his RAG chatbot" },
+  { icon: MessagesSquare, value: "5K+", label: "Active users on his RAG chatbot" },
   { icon: PiggyBank, value: "SGD 500K+", label: "Annual savings from banking automation" },
 ];
 
@@ -54,7 +54,7 @@ export default function Dashboard() {
             </Reveal>
             <Reveal delay={280}>
               <p className="max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-base">
-                11+ years from banking backends to GenAI: speech pipelines and a RAG chatbot used by 80K people.
+                11+ years from banking backends to GenAI: speech pipelines and a RAG chatbot used by 5K+ people.
               </p>
             </Reveal>
             <Reveal delay={340} className="flex flex-wrap gap-3 pt-1">
@@ -76,7 +76,7 @@ export default function Dashboard() {
               <p className="mt-1 text-sm font-bold leading-snug">Senior AI Engineer @ Accenture</p>
               <ul className="mt-2 space-y-1 text-xs text-white/90">
                 <li>• Speech-to-text + LLM insights</li>
-                <li>• RAG chatbot for 80K users</li>
+                <li>• RAG chatbot for 5K+ users</li>
                 <li>• Team Lead for go-lives</li>
               </ul>
             </Reveal>
