@@ -4,7 +4,7 @@
 
 ## Contact
 
-- **LinkedIn:** [linkedin.com/in/parthkansara-7ba7b593](https://www.linkedin.com/in/parthkansara-7ba7b593/)
+- **LinkedIn:** [linkedin.com/in/parth-kansara-7ba7b593](https://www.linkedin.com/in/parth-kansara-7ba7b593)
 - **Email:** kparth01@gmail.com
 - **Phone:** +65-86481539
 

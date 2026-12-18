@@ -62,7 +62,8 @@ def test_parser_reads_projects_notes_and_new_sections():
 def test_contact_parsed_but_not_indexed_for_chat():
     data = parse_resume(RESUME)
     c = {x["label"]: x for x in data["contact"]}
-    assert c["LinkedIn"]["href"] == "https://www.linkedin.com/in/parthkansara-7ba7b593/"
+    assert c["LinkedIn"]["href"] == "https://www.linkedin.com/in/parth-kansara-7ba7b593"
+    assert c["LinkedIn"]["value"] == "linkedin.com/in/parth-kansara-7ba7b593"
     assert c["Email"]["href"] == "mailto:kparth01@gmail.com"
     assert c["Phone"]["value"] == "+65-86481539" and c["Phone"]["href"] == "tel:+6586481539"
     text = " ".join(ch.text for ch in chunk_resume(RESUME))
