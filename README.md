@@ -2,7 +2,7 @@
 
 Parth Kansara's portfolio, with an AI assistant that answers questions about his career using only facts from his resume.
 
-**Live site: https://portfolio-production-c9cafac5.up.railway.app**
+**Live site: https://kansaraparth.com**
 
 ![Dashboard](docs/screenshots/dashboard.png)
 ![Ask AI chat](docs/screenshots/chat.png)
