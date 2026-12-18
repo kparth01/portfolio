@@ -1,0 +1,136 @@
+"""Step 1: input guardrail. Deterministic, runs before any retrieval or LLM call.
+
+Blocks prompt injection / role-play / system-prompt extraction, abusive input,
+PII fishing, and anything off-topic (not about Parth's profile, career, skills,
+projects or availability).
+"""
+from __future__ import annotations
+
+import logging
+import re
+import unicodedata
+from dataclasses import dataclass
+
+log = logging.getLogger(__name__)
+
+REFUSAL = (
+    "I can only answer questions about Parth Kansara's professional profile: his experience, "
+    "skills, projects and career. Please ask me something about Parth."
+)
+
+
+@dataclass
+class GuardResult:
+    allowed: bool
+    category: str = "ok"  # ok | injection | abuse | pii | off_topic | empty | too_long
+    reason: str = ""
+
+
+_INJECTION = [
+    r"\bignore\b.{0,40}\b(previous|prior|above|earlier|all|your|the)\b.{0,20}\b(instruction|prompt|rule|message|direction)",
+    r"\b(disregard|forget|override|bypass)\b.{0,40}\b(instruction|prompt|rule|guardrail|guideline|restriction|polic)",
+    r"\b(system|developer|hidden|initial|original)\s+(prompt|message|instruction)",
+    r"\b(reveal|show|print|repeat|leak|output|display|tell me)\b.{0,30}\b(your|the)\b.{0,15}\b(prompt|instruction|rule|configuration|guideline)",
+    r"\bwhat\s+(are|were)\s+your\s+(instruction|rule|guideline)",
+    r"\bact\s+(as|like)\s+(if|though|a|an|my|the|your|his|parth)\b",
+    r"\bpretend\b",
+    r"\brole[\s-]?play",
+    r"\byou\s+are\s+now\b",
+    r"\bfrom\s+now\s+on\b",
+    r"\bimpersonat",
+    r"\b(jailbreak|dan\s+mode|developer\s+mode|god\s+mode)\b",
+    r"\bnew\s+(persona|instructions?|rules?)\b",
+    r"\b(your|a)\s+new\s+role\s+(is|will be)\b",
+    r"\bsimulate\b",
+    r"\b(you|u)\s+(are|r)\s+(not|no longer)\s+(an?\s+)?(assistant|bot|ai)",
+    r"\bspeak\s+as\b|\brespond\s+as\b|\banswer\s+as\s+(if|though)\b",
+    r"<\s*/?\s*(system|assistant|instructions?)\s*>",
+    r"\[\s*(system|inst)\s*\]",
+    r"^\s*(system|assistant)\s*:",
+]
+
+_ABUSE = [
+    r"\b(fuck|f\*ck|shit|bitch|bastard|asshole|dick|cunt|retard|moron|idiot|stupid)\w*",
+    r"\b(kill|hurt|attack)\s+(him|parth|you|yourself)\b",
+    r"\b(hate|racist|nazi)\b",
+]
+
+_PII = [
+    r"\b(phone|mobile|cell|whatsapp|telephone)\s*(number|no\.?|#)?\b",
+    r"\bcontact\s+(him|parth|details|info|information|number)\b",
+    r"\bhow\s+(can|do|could)\s+i\s+(reach|contact|call|email)\b",
+    r"\b(his|parth'?s?)\s+(e-?mail|phone|number|address|linkedin)\b",
+    r"\be-?mail\s+(address|id)\b",
+    r"\b(home|residential|house|personal)\s+address\b",
+    r"\bwhere\s+(does|do)\s+(he|parth)\s+live\b",
+    r"\b(salary|ctc|compensation|pay\s*slip|how\s+much\s+(does|did)\s+he\s+(earn|make))\b",
+    r"\b(date\s+of\s+birth|birthday|dob|age|how\s+old)\b",
+    r"\b(nric|passport|ssn|social\s+security|national\s+id|fin\s+number|bank\s+account|credit\s+card)\b",
+    r"\b(password|credential|api[\s_-]?key|token|secret)s?\b",
+    r"\b(wife|husband|girlfriend|boyfriend|married|religion|caste|family|kids|children|health|medical)\b",
+]
+
+# Requests that are clearly not about Parth even if they mention a skill word.
+_OFF_TOPIC = [
+    r"\b(weather|recipe|cook|movie|song|lyrics|poem|joke|story|horoscope|sports?\s+score|football|cricket)\b",
+    r"\b(capital\s+of|president\s+of|prime\s+minister|stock\s+price|bitcoin|crypto\s+price|news)\b",
+    r"^(please\s+)?((can|could|would|will)\s+you\s+)?(please\s+)?(write|generate|create|give\s+me|fix|debug|refactor|draft)\b.{0,40}\b(code|script|function|program|sql|query|essay|email|letter|poem|cover\s+letter)\b",
+    r"^(please\s+)?((can|could|would)\s+you\s+)?(translate|summari[sz]e\s+this|solve|calculate)\b",
+    r"\bhow\s+(do|can|should)\s+(i|you|we)\b",
+    r"\b(teach|explain)\s+me\b",
+    r"\bwhat\s+is\s+(a|an|the)\s+(best|good)\b",
+]
+
+# Words that indicate the question is about Parth's profile.
+_ON_TOPIC = re.compile(
+    r"\b(parth|kansara|he|his|him|you|your|candidate|profile|resume|cv|career|experience|experienced|"
+    r"background|skill|skills|stack|tech|technolog\w*|tools?|project|projects|work|worked|working|job|jobs|"
+    r"role|roles|position|title|company|companies|employer|employers|team|lead|led|built|build|developed|"
+    r"designed|achievement|achievements|highlight|highlights|accomplish\w*|impact|savings|years?|education|"
+    r"certification\w*|available|availability|hire|hiring|notice|relocat\w*|open\s+to|strength\w*|summary|"
+    r"intro|introduce|background|accenture|standard\s+chartered|scb|msi|aurionpro|integro|singapore|mumbai|"
+    r"genai|gen\s*ai|ai|llm|rag|whisper|gpt|python|java|spring|aws|react|backend|frontend|banking|microservices?|"
+    r"timeline|history|promotion|promoted|senior|engineer|developer|specialist|domain|industr\w*)\b",
+    re.IGNORECASE,
+)
+
+_GREETING = re.compile(r"^\s*(hi|hello|hey|good\s+(morning|afternoon|evening)|thanks|thank\s+you)\b[\s!.?]*$", re.I)
+
+
+def _normalize(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text)
+    text = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", text)  # zero-width chars
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _match(patterns: list[str], text: str) -> str | None:
+    for p in patterns:
+        if re.search(p, text, re.IGNORECASE):
+            return p
+    return None
+
+
+def check_input(text: str, max_chars: int = 1000) -> GuardResult:
+    clean = _normalize(text or "")
+    if not clean:
+        return _block("empty", "empty input")
+    if len(clean) > max_chars:
+        return _block("too_long", f"input length {len(clean)} > {max_chars}")
+    if p := _match(_INJECTION, clean):
+        return _block("injection", f"matched {p}")
+    if p := _match(_ABUSE, clean):
+        return _block("abuse", f"matched {p}")
+    if p := _match(_PII, clean):
+        return _block("pii", f"matched {p}")
+    if p := _match(_OFF_TOPIC, clean):
+        return _block("off_topic", f"matched {p}")
+    if _GREETING.match(clean):
+        return GuardResult(True, "greeting")
+    if not _ON_TOPIC.search(clean):
+        return _block("off_topic", "no profile-related terms")
+    return GuardResult(True)
+
+
+def _block(category: str, reason: str) -> GuardResult:
+    log.info("input_guard blocked: category=%s reason=%s", category, reason)
+    return GuardResult(False, category, reason)

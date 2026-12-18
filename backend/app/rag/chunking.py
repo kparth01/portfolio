@@ -1,0 +1,107 @@
+"""Heading + bullet aware chunking of resume.md.
+
+Each chunk keeps section / company / role / period metadata and its text is prefixed with
+that context so it embeds well. Roles longer than `max_tokens` are split on bullet
+boundaries with `overlap_bullets` bullets carried over. Resume roles are short, so most
+chunks are one role (~100-300 tokens); a synthetic "career timeline" chunk answers
+cross-role questions (companies, dates, total experience).
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+
+from ..resume_parser import parse_resume
+
+try:
+    import tiktoken
+
+    _ENC = tiktoken.get_encoding("cl100k_base")
+
+    def count_tokens(text: str) -> int:
+        return len(_ENC.encode(text))
+except Exception:  # noqa: BLE001  (offline / no encoding files)
+    def count_tokens(text: str) -> int:
+        return int(len(text.split()) * 1.3) + 1
+
+
+@dataclass
+class Chunk:
+    id: str
+    text: str
+    section: str
+    company: str = ""
+    role: str = ""
+    period: str = ""
+    location: str = ""
+    tokens: int = 0
+    extra: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @property
+    def source_label(self) -> str:
+        if self.role:
+            return f"{self.section} · {self.role} @ {self.company}"
+        return self.section
+
+
+def _pack_bullets(header: str, bullets: list[str], max_tokens: int, overlap: int) -> list[str]:
+    """Greedily pack bullets under `header` into texts of at most max_tokens."""
+    texts: list[str] = []
+    current: list[str] = []
+    i = 0
+    while i < len(bullets):
+        candidate = current + [bullets[i]]
+        body = "\n".join(f"- {b}" for b in candidate)
+        if current and count_tokens(f"{header}\n{body}") > max_tokens:
+            texts.append(header + "\n" + "\n".join(f"- {b}" for b in current))
+            current = current[-overlap:] if overlap else []
+            # guard against an overlap that alone would overflow forever
+            if current and count_tokens(header + "\n- " + current[0] + "\n- " + bullets[i]) > max_tokens:
+                current = []
+            continue
+        current = candidate
+        i += 1
+    if current or not texts:
+        texts.append(header + ("\n" + "\n".join(f"- {b}" for b in current) if current else ""))
+    return texts
+
+
+def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1) -> list[Chunk]:
+    data = parse_resume(markdown)
+    name = data["name"] or "Parth Kansara"
+    chunks: list[Chunk] = []
+
+    def add(text: str, section: str, **meta) -> None:
+        chunks.append(Chunk(id=f"c{len(chunks):03d}", text=text, section=section, tokens=count_tokens(text), **meta))
+
+    if data["summary"]:
+        header = f"Section: Summary | {name} — {data['headline']}"
+        add(f"{header}\n{data['summary']}", "Summary")
+
+    for r in data["experience"]:
+        header = (
+            f"Section: Experience | {name} | {r['role']} at {r['company']} | {r['period']}"
+            f" | {r['location']}" + (f" | {r['employment']}" if r["employment"] else "")
+        )
+        for text in _pack_bullets(header, r["bullets"], max_tokens, overlap_bullets):
+            add(text, "Experience", company=r["company"], role=r["role"], period=r["period"], location=r["location"])
+
+    if data["experience"]:
+        lines = [f"- {r['role']} at {r['company']}, {r['period']}, {r['location']}" for r in data["experience"]]
+        header = f"Section: Career Timeline | {name} | roles from most recent to earliest"
+        for text in _pack_bullets(header, [l[2:] for l in lines], max_tokens, 0):
+            add(text, "Career Timeline")
+
+    if data["skills"]:
+        bullets = [f"{cat}: {', '.join(items)}" for cat, items in data["skills"].items()]
+        for text in _pack_bullets(f"Section: Skills | {name} | technical skills", bullets, max_tokens, overlap_bullets):
+            add(text, "Skills")
+
+    if data["highlights"]:
+        for text in _pack_bullets(f"Section: Highlights | {name} | key achievements", data["highlights"],
+                                  max_tokens, overlap_bullets):
+            add(text, "Highlights")
+
+    return chunks

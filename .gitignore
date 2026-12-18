@@ -1,0 +1,20 @@
+# secrets
+.env
+**/.env
+!**/.env.example
+
+# python
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+*.pyc
+
+# node
+**/node_modules/
+frontend/dist/
+
+# generated at startup / by ingestion
+data/vectorstore/
+
+.DS_Store
+.vscode/

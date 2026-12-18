@@ -1,0 +1,148 @@
+import { BookOpen, Loader2, Mic, RotateCcw, Send, ShieldAlert, ShieldCheck, Square, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useChat } from "../hooks/useChat";
+import { useRecorder } from "../hooks/useRecorder";
+import type { ChatMessage } from "../types";
+
+export const SUGGESTED = [
+  "What does Parth do at Accenture?",
+  "What GenAI systems has he built?",
+  "Tell me about the SGD 500K savings",
+  "Which cloud and backend tech does he use?",
+  "Summarise his career timeline",
+];
+
+function Citations({ text }: { text: string }) {
+  const parts = text.split(/(\[\d+(?:,\s*\d+)*\])/g);
+  return (
+    <>
+      {parts.map((p, i) =>
+        /^\[\d/.test(p) ? (
+          <sup key={i} className="ml-0.5 text-[10px] font-semibold text-brand-600 dark:text-brand-400">{p}</sup>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+function Bubble({ m }: { m: ChatMessage }) {
+  if (m.role === "user") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-brand-600 px-4 py-2.5 text-sm text-white">
+          {m.viaVoice && <Mic size={12} className="mr-1 inline opacity-80" />}
+          {m.content}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex justify-start">
+      <div className="max-w-[90%] space-y-2">
+        <div className="rounded-2xl rounded-bl-md bg-slate-100 px-4 py-2.5 text-sm leading-relaxed dark:bg-slate-800">
+          {m.viaVoice && <Volume2 size={12} className="mr-1 inline text-brand-500" />}
+          <Citations text={m.content} />
+        </div>
+        {!m.blocked && (
+          <div className="flex flex-wrap items-center gap-1.5 px-1 text-[11px] text-slate-500 dark:text-slate-400">
+            {m.grounded ? (
+              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400"><ShieldCheck size={12} /> Grounded</span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400"><ShieldAlert size={12} /> Not grounded</span>
+            )}
+            {m.sources?.map((s, i) => (
+              <span key={s.id} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-1.5 py-0.5 dark:border-slate-700" title={`similarity ${s.score}`}>
+                <BookOpen size={10} /> [{i + 1}] {s.section}{s.role ? ` · ${s.role}` : ""}{s.company ? ` @ ${s.company}` : ""}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ChatPanel({ compact = false }: { compact?: boolean }) {
+  const { messages, loading, error, ask, askVoice, reset } = useChat();
+  const rec = useRecorder();
+  const [input, setInput] = useState("");
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [messages, loading]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+    void ask(input);
+    setInput("");
+  };
+
+  const toggleMic = async () => {
+    if (rec.recording) {
+      const blob = await rec.stop();
+      if (blob) await askVoice(blob);
+    } else {
+      await rec.start();
+    }
+  };
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        {messages.length === 0 && (
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Hi! I answer questions about Parth's experience, skills and projects, using only his profile.
+              Type a question or tap the mic to ask by voice.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {(compact ? SUGGESTED.slice(0, 3) : SUGGESTED).map((q) => (
+                <button key={q} onClick={() => void ask(q)} className="chip hover:border-brand-400 hover:text-brand-700 dark:hover:text-brand-400">
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {messages.map((m) => <Bubble key={m.id} m={m} />)}
+        {loading && (
+          <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Thinking…</div>
+        )}
+        {(error || rec.error) && <p className="text-sm text-red-600 dark:text-red-400">{error || rec.error}</p>}
+        <div ref={endRef} />
+      </div>
+      <form onSubmit={submit} className="flex items-center gap-2 border-t border-slate-200 p-3 dark:border-slate-800">
+        {messages.length > 0 && (
+          <button type="button" onClick={reset} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" title="New conversation" aria-label="New conversation">
+            <RotateCcw size={16} />
+          </button>
+        )}
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder={rec.recording ? "Listening… tap stop when done" : "Ask about Parth…"}
+          maxLength={1000}
+          disabled={rec.recording}
+          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
+        />
+        {rec.supported && (
+          <button
+            type="button"
+            onClick={() => void toggleMic()}
+            disabled={loading}
+            className={`rounded-xl p-2.5 transition ${rec.recording ? "recording bg-red-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"}`}
+            aria-label={rec.recording ? "Stop recording" : "Ask by voice"}
+            title={rec.recording ? "Stop and send" : "Ask by voice"}
+          >
+            {rec.recording ? <Square size={16} /> : <Mic size={16} />}
+          </button>
+        )}
+        <button type="submit" disabled={loading || !input.trim()} className="btn-primary px-3" aria-label="Send">
+          <Send size={16} />
+        </button>
+      </form>
+    </div>
+  );
+}

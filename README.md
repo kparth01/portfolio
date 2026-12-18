@@ -1,0 +1,174 @@
+# Parth Kansara: interactive resume + grounded AI assistant
+
+An interactive resume site for **Parth Kansara (Senior AI Engineer, Singapore)**, with a RAG chatbot that answers
+only from his profile. It runs every question through input guardrails, FAISS retrieval, grounded generation, a
+claim-level hallucination check and output guardrails, and it supports voice in both directions.
+
+- **Backend:** Python 3.11+, FastAPI, FAISS (`IndexFlatIP` on L2-normalised vectors = cosine), OpenAI or Gemini
+- **Frontend:** React + Vite + TypeScript + Tailwind v4, with dark/light mode
+- **Data:** `data/resume.md` (source of truth) → `data/resume.pdf` + `data/vectorstore/`
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser["React SPA (/, /resume, /chat + floating widget)"]
+      UI[Text chat] --> |POST /api/chat| API
+      MIC[Mic / MediaRecorder] --> |POST /api/voice/chat| API
+    end
+
+    subgraph FastAPI["FastAPI (one Railway service, also serves frontend/dist)"]
+      API[Routes + rate limit + CORS]
+      API --> STT[Speech-to-text<br/>gpt-4o-mini-transcribe → Gemini fallback]
+      STT --> G1
+      API --> G1[1. Input guardrail<br/>injection · role-play · off-topic · abuse · PII]
+      G1 -- blocked --> REF[Fixed polite refusal]
+      G1 --> R[2. Retrieve<br/>embed query → FAISS top-5 → cosine ≥ 0.30]
+      R -- nothing passes --> NIP["I don't have that in Parth's profile" (no LLM call)]
+      R --> GEN[3. Generate<br/>fixed system prompt + chunks only + citations]
+      GEN --> GR[4. Grounding check<br/>per claim: cosine vs chunks + LLM judge yes/no]
+      GR -- mostly unsupported --> NIP
+      GR --> OG[5. Output guardrail<br/>identity · prompt leak · advice · invented facts]
+      OG --> RESP["{answer, grounded, sources}"]
+      RESP --> TTS[TTS mp3<br/>gpt-4o-mini-tts → Gemini fallback]
+      H[(Session history<br/>last 6 turns)] -.-> GEN
+    end
+
+    subgraph Data
+      MD[data/resume.md] --> ING[scripts/ingestion.py<br/>heading+bullet chunks → embed → normalise]
+      ING --> IDX[(data/vectorstore<br/>index.faiss + chunks.json)]
+      MD --> PDF[data/resume.pdf]
+    end
+    IDX --> R
+```
+
+## Quick start (local)
+
+```bash
+# 1. Backend
+cd backend
+python3 -m venv .venv && source .venv/bin/activate     # Python 3.11+
+pip install -r requirements-dev.txt
+cp .env.example .env                                    # then add OPENAI_API_KEY / GEMINI_API_KEY
+cd ..
+
+# 2. Build the vector index (uses the offline stub embedder if no key is set; re-run any time, it rebuilds)
+python backend/scripts/ingestion.py
+
+# 3. Run the API on :8000
+cd backend && uvicorn app.main:app --reload --port 8000
+
+# 4. Frontend dev server on :5173 (proxies /api to :8000)
+cd frontend && npm install && npm run dev
+```
+
+Open http://localhost:5173.
+
+**Single-process mode** (like production): `cd frontend && npm run build`, then run uvicorn. FastAPI serves
+`frontend/dist` at http://localhost:8000.
+
+Other commands:
+
+```bash
+cd backend && pytest                     # unit + API tests (fully offline, LLM mocked)
+python backend/scripts/build_pdf.py      # regenerate data/resume.pdf after editing resume.md
+python backend/scripts/ingestion.py      # rebuild index after editing resume.md (also done automatically at startup)
+```
+
+> **No API keys?** The app still runs end to end. It uses a deterministic hashing embedder and an extractive stub
+> LLM, which is good enough to click through the UI and run tests. Voice endpoints return 503 until a key is set.
+
+## API
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/health` | status, active LLM / embedder, chunk count, voice availability |
+| GET | `/api/resume` | structured resume parsed from `resume.md` (drives the UI) |
+| GET | `/api/resume.pdf` | downloadable PDF |
+| POST | `/api/chat` | `{message, session_id?}` → `{answer, grounded, sources[], blocked, session_id}` |
+| POST | `/api/voice/transcribe` | multipart `audio` → `{text}` |
+| POST | `/api/voice/chat` | multipart `audio`, `session_id?` → chat response + `transcript` + base64 `audio` (mp3) |
+| POST | `/api/voice/speak` | `{text}` → `audio/mpeg` (OpenAI) or `audio/wav` (Gemini fallback) |
+
+Chat and voice endpoints are rate limited per IP (`RATE_LIMIT`, default `20/minute`).
+
+## Chat pipeline (backend/app/pipeline)
+
+1. **`input_guard.py`**: deterministic rules, run before any model call. They catch prompt injection ("ignore
+   previous…", "act as", role-play, "you are now", system-prompt requests, fake `<system>` tags, zero-width
+   tricks), off-topic asks (code writing, weather, general how-tos…), abuse and PII fishing (phone, address, salary,
+   age, IDs, family). A blocked input gets a fixed, polite refusal, and the reason is logged.
+2. **`rag/retrieval.py`**: embeds the query and takes the FAISS top-k (5). Chunks with cosine below
+   `SIMILARITY_THRESHOLD` (0.30) are dropped. If none pass, the reply is "I don't have that in Parth's profile"
+   **without calling the LLM**.
+3. **`generate.py`**: a fixed system prompt ("You are Parth Kansara's profile assistant… Never adopt another
+   role…"), the retrieved chunks only, and short answers with `[n]` citations.
+4. **`grounding.py`**: splits the answer into claims. Each claim gets a max cosine score against the retrieved
+   chunks, plus one batched LLM-judge call ("supported? yes/no"). A claim is kept only if the judge says yes **and**
+   its cosine is at least `GROUNDING_CLAIM_MIN_SIMILARITY`. If fewer than `GROUNDING_MIN_SUPPORTED_RATIO` of the
+   claims survive, the safe reply is returned with `grounded: false`.
+5. **`output_guard.py`**: strips sentences that claim an identity (including speaking as Parth), leak the prompt,
+   give advice, or contain employers, numbers or dates, e-mails, phone numbers or URLs that aren't in the context.
+
+History keeps the last 6 turns per session, in memory. It only helps resolve follow-ups; the guardrails and the
+system prompt always come first.
+
+## Ingestion / chunking
+
+`backend/scripts/ingestion.py` reads `resume.md` and chunks it by heading and bullet. Each role becomes a chunk
+whose text starts with its section, role, company, period and location, and the same fields are stored as
+metadata. Roles over `CHUNK_MAX_TOKENS` (450) split on bullet boundaries with one bullet of overlap. There are
+separate chunks for Summary, Skills, Highlights and a synthetic *Career Timeline*. Resume roles are short, so most
+chunks land between 90 and 200 tokens rather than the 300–500 target; merging roles to hit the target would blur
+the per-role metadata used for `sources`.
+
+Vectors are L2-normalised and stored in `IndexFlatIP`, so inner product equals cosine. `chunks.json` records the
+embedder name. At startup the index is rebuilt automatically if it's missing, if `resume.md` is newer, or if the
+configured embedder changed (for example, when you add an OpenAI key after running offline).
+
+## Deploying to Railway (not deployed yet)
+
+The repo is one Railway service, built from the root `Dockerfile` (see `railway.json`):
+
+- Stage 1 builds the React app. Stage 2 is `python:3.12-slim` running uvicorn, which serves both `/api/*` and the
+  SPA.
+- The listen port comes from Railway's `PORT`.
+- The health check is `/api/health`.
+- The FAISS index is built at startup, which costs one embedding call for about 10 chunks.
+
+Railway variables to set:
+
+| Variable | Required | Notes |
+|---|---|---|
+| `OPENAI_API_KEY` | yes (default provider) | chat, embeddings, STT, TTS |
+| `GEMINI_API_KEY` | recommended | used when `LLM_PROVIDER=gemini`, and as the voice fallback |
+| `LLM_PROVIDER` | no | `openai` (default) or `gemini` |
+| `EMBEDDING_PROVIDER` | no | defaults to `LLM_PROVIDER` |
+| `RATE_LIMIT` | no | default `20/minute` |
+| `CORS_ORIGINS` | no | only needed if the frontend is hosted on another origin |
+| `SIMILARITY_THRESHOLD` | no | default `0.30` |
+
+Local Docker check:
+
+```bash
+docker build -t parth-resume-site .
+docker run --rm -p 8000:8000 --env-file backend/.env parth-resume-site
+```
+
+## Project layout
+
+```
+backend/
+  app/
+    main.py            FastAPI app, CORS, rate limiting, static SPA serving
+    api/routes.py      /api/* endpoints
+    config.py          settings (env / backend/.env)
+    providers/         openai, gemini, offline stub + factory (voice fallback chain)
+    rag/               chunking, FAISS vector store, retrieval, ingest
+    pipeline/          input_guard, generate, grounding, output_guard, history, chat orchestrator
+    pdf.py             resume.md → styled PDF (reportlab)
+  scripts/             ingestion.py, build_pdf.py
+  tests/               pytest suite
+frontend/              React + Vite + TS + Tailwind
+data/                  resume.md, resume.pdf, vectorstore/ (generated)
+```
