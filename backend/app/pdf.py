@@ -113,6 +113,14 @@ def build_pdf(md_path: Path, pdf_path: Path) -> Path:
     story += [_bullet(f"{escape(e['period'])}: {escape(e['detail'])}", "side_body") for e in data["education"]]
     story.append(Paragraph("CERTIFICATIONS", S["side_h"]))
     story += [_bullet(escape(c), "side_body") for c in data["certifications"]]
+    if data["contact"]:
+        story.append(Paragraph("CONTACT", S["side_h"]))
+        for c in data["contact"]:
+            value = escape(c["value"])
+            if c["href"]:
+                value = f'<link href="{escape(c["href"])}" color="white"><u>{value}</u></link>'
+            story.append(Paragraph(f"<b>{escape(c['label'])}:</b> {value}", S["side_body"]))
+            story.append(Spacer(1, 1.5))
     story.append(FrameBreak())
 
     # ---- main column ----

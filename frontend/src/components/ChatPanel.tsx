@@ -10,7 +10,7 @@ export const SUGGESTED = [
   "Tell me about his RAG chatbot",
   "Tell me about the SGD 500K savings",
   "What open source projects has he built?",
-  "Where did he study?",
+  "How can I contact Parth?",
 ];
 
 function Citations({ text }: { text: string }) {

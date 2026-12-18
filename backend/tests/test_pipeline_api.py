@@ -85,3 +85,11 @@ def test_paraphrased_not_in_profile_becomes_safe_reply(keyword_embedder):
     llm = FakeLLM(["That is not mentioned in the provided profile [1]."])
     r = _pipeline(keyword_embedder, llm).run("Did he use Whisper at Accenture?", "s9")
     assert r.answer == NOT_IN_PROFILE and not r.grounded and not r.sources and len(llm.calls) == 1
+
+
+def test_contact_question_gets_contact_reply_without_llm(keyword_embedder):
+    from app.pipeline.input_guard import CONTACT_REPLY
+
+    llm = FakeLLM()
+    r = _pipeline(keyword_embedder, llm).run("How can I contact Parth?", "s10")
+    assert r.answer == CONTACT_REPLY and not llm.calls and r.blocked

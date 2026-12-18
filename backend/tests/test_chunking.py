@@ -36,6 +36,20 @@ def test_parser_reads_projects_notes_and_new_sections():
     assert oss["agentic-ai-reel-maker"]["links"] == []
     assert [l["label"] for l in oss["agentic-ai-investment-advisor-expert"]["links"]] == ["GitHub", "Live demo"]
     assert "[" not in oss["agentic-ai-meeting-summary-agent"]["description"]
+    # one featured delivery/impact line per role for the site
+    assert all(r["featured"] and r["featured"]["name"] and r["featured"]["description"] for r in data["experience"])
+    assert data["experience"][0]["featured"]["name"] == "RAG chatbot and speech analytics"
+
+
+def test_contact_parsed_but_not_indexed_for_chat():
+    data = parse_resume(RESUME)
+    c = {x["label"]: x for x in data["contact"]}
+    assert c["LinkedIn"]["href"] == "https://www.linkedin.com/in/parthkansara-7ba7b593/"
+    assert c["Email"]["href"] == "mailto:kparth01@gmail.com"
+    assert c["Phone"]["value"] == "+65-86481539" and c["Phone"]["href"] == "tel:+6586481539"
+    text = " ".join(ch.text for ch in chunk_resume(RESUME))
+    assert "kparth01@" not in text and "86481539" not in text and "linkedin" not in text.lower()
+    assert "Key delivery / impact: RAG chatbot and speech analytics" in text
 
 
 def test_masterclass_is_excluded():

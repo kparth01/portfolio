@@ -7,6 +7,7 @@ export interface Role {
   company: string;
   role: string;
   note: string;
+  featured: Project | null;
   projects: Project[];
   period: string;
   start: string;
@@ -35,6 +36,7 @@ export interface Resume {
   certifications: string[];
   open_source: OpenSourceProject[];
   highlights: string[];
+  contact: { label: string; value: string; href: string }[];
 }
 
 export interface Source {

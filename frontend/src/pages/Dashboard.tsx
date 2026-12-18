@@ -1,8 +1,9 @@
-import { ArrowRight, Bot, Briefcase, Building2, Download, MapPin, MessagesSquare, PiggyBank, Sparkles } from "lucide-react";
+import { Bot, Briefcase, Building2, Download, MapPin, MessagesSquare, PiggyBank, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PDF_URL } from "../api";
 import { EducationCerts, OpenSourceCarousel } from "../components/Background";
 import Career from "../components/Career";
+import { ContactLinks } from "../components/Contact";
 import ParticleField from "../components/ParticleField";
 import Reveal from "../components/Reveal";
 import SkillCloud from "../components/SkillCloud";
@@ -50,15 +51,16 @@ export default function Dashboard() {
               <p className="flex items-center gap-1.5 text-sm text-white/85"><MapPin size={14} /> Singapore</p>
             </Reveal>
             <Reveal delay={280}>
-              <p className="max-w-2xl text-[15px] leading-relaxed text-white/90 sm:text-base">
-                11+ years building software, from Spring Boot microservices for Singapore's banks and government
-                agencies to Whisper + GPT-4o speech pipelines and a RAG chatbot used by 80K people at Accenture.
+              <p className="max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-base">
+                11+ years from banking backends to GenAI: speech pipelines and a RAG chatbot used by 80K people.
               </p>
             </Reveal>
             <Reveal delay={340} className="flex flex-wrap gap-3 pt-1">
               <Link to="/chat" className="btn-light"><Bot size={16} /> Ask my AI</Link>
               <a href={PDF_URL} className="btn-glass"><Download size={16} /> Download PDF</a>
-              <Link to="/resume" className="btn-glass">Full resume <ArrowRight size={16} /></Link>
+            </Reveal>
+            <Reveal delay={400}>
+              <ContactLinks />
             </Reveal>
           </div>
           <Reveal delay={200} className="rounded-2xl border border-white/25 bg-black/20 p-6 backdrop-blur-md">
@@ -96,7 +98,7 @@ export default function Dashboard() {
           </section>
 
           <section>
-            <Reveal><SectionTitle kicker="Career" title="Roles & projects" /></Reveal>
+            <Reveal><SectionTitle kicker="Career" title="Roles & impact" /></Reveal>
             <Career roles={resume.experience} />
           </section>
 

@@ -21,7 +21,6 @@ export default function Navbar() {
         </NavLink>
         <div className="flex items-center gap-1">
           <NavLink to="/" end className={link}>Dashboard</NavLink>
-          <NavLink to="/resume" className={link}>Resume</NavLink>
           <NavLink to="/chat" className={link}>Ask AI</NavLink>
           <a href={PDF_URL} className="ml-1 hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100 sm:inline-flex dark:text-slate-300 dark:hover:bg-white/10" title="Download PDF" aria-label="Download PDF">
             <Download size={18} />

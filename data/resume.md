@@ -2,6 +2,12 @@
 
 **Sr. AI Engineer / Team Lead** · Singapore
 
+## Contact
+
+- **LinkedIn:** [linkedin.com/in/parthkansara-7ba7b593](https://www.linkedin.com/in/parthkansara-7ba7b593/)
+- **Email:** kparth01@gmail.com
+- **Phone:** +65-86481539
+
 ## Summary
 
 Sr. AI Engineer and Team Lead based in Singapore with 11+ years of software engineering experience, growing from Java / Spring backend development in banking into Generative AI engineering. He has delivered impactful cloud and modernisation projects across Singapore's government and banking sectors, with banking clients including Standard Chartered, UOB and OCBC. At Accenture he builds speech-to-text and LLM pipelines (Whisper, GPT-4o, LangChain, LangGraph), a RAG chatbot used by 80K active users, and grounded semantic retrieval systems. Skilled in Python, Java, React and the AWS and Azure clouds, he is adept at building scalable systems, driving migrations from legacy architectures and leading teams through go-live.
@@ -13,6 +19,8 @@ Sr. AI Engineer and Team Lead based in Singapore with 11+ years of software engi
 #### Senior AI Engineer
 _Oct 2024 – Present · Singapore (On-site) · Full-time_
 
+> **RAG chatbot and speech analytics:** Delivered a ReAct-based RAG chatbot on Azure used by 80K active users, and a Whisper + GPT-4o pipeline that turns multilingual call-center audio into customer insights.
+
 Clients include a government agency and UBS Bank.
 
 - **Multilingual call-center analytics:** Speech-to-text and GPT-4o pipeline (Whisper, LangChain, LangGraph, Python) that turns English and non-English customer calls into insights and top-category analytics.
@@ -23,6 +31,8 @@ Clients include a government agency and UBS Bank.
 
 #### App Development Specialist
 _Oct 2021 – Oct 2024 · Singapore · Full-time_
+
+> **Cloud notification platform:** Designed and led, from scratch, an AWS notification platform (Spring Boot, Lambda, SNS, SQS, DynamoDB) sending SMS, e-mail and push, with a ReactJS admin portal.
 
 - **Cloud notification platform:** As Lead Backend Engineer, designed and architected from scratch a system sending SMS, e-mail and push notifications with Spring Boot (JDK 17), AWS Lambda, SNS, SQS and DynamoDB for reporting.
 - **Notification admin portal:** Built the notification module's Admin Portal from scratch in ReactJS (Ant Design).
@@ -36,6 +46,8 @@ _Oct 2021 – Oct 2024 · Singapore · Full-time_
 #### Sr. Software Developer (Contract)
 _Jun 2020 – Oct 2021 · Singapore (On-site) · Full-time_
 
+> **Banking microservices:** Built backend microservices from scratch with Spring Boot, PostgreSQL and Cassandra, exposing OPA-secured APIs for the bank's mobile and web apps.
+
 - **Banking microservices:** Designed and developed backend microservices from scratch with Spring Boot (JDK 11) and Gradle, integrated with PostgreSQL and Cassandra through JPA.
 - **Feedback service:** Built the feedback service with Spring Boot, Cassandra and Gradle.
 - **Secure REST APIs:** OPA-secured RESTful APIs for mobile and web apps covering PDF reports, Camunda workflow management, auditing and SMS, e-mail and in-app notifications.
@@ -46,6 +58,8 @@ _Jun 2020 – Oct 2021 · Singapore (On-site) · Full-time_
 #### Software Developer (Contract)
 _Dec 2018 – May 2020 · Singapore · Contract_
 
+> **Legacy-to-AWS migration:** Revamped a transport-industry legacy application into Spring Boot microservices on AWS, adding unit testing and a Jenkins and GitLab CI/CD pipeline.
+
 - **Legacy-to-AWS migration:** Revamped a transport-industry legacy application into Spring Boot (JDK 1.8) microservices and migrated it to the AWS cloud.
 - **Unit testing adoption:** Introduced unit testing with Mockito for the new application.
 - **CI/CD pipeline:** Implemented CI/CD with Jenkins, GitLab, Maven and Nexus Repository.
@@ -55,6 +69,8 @@ _Dec 2018 – May 2020 · Singapore · Contract_
 #### Software Developer
 _Oct 2016 – Nov 2018 · Singapore · Full-time_
 
+> **Banking automation:** Delivered 15+ credit and lending features and report-automation batch jobs that contributed to more than SGD 500K in annual savings for the bank.
+
 Promoted to an on-site role in Singapore under Integro Technology Pte. Ltd (a subsidiary of Aurionpro).
 
 - **Credit and lending features:** Delivered 15+ features and change requests in Spring MVC and Hibernate, including Credit-Deviation (loan amount allowed for a customer), pre-qualification analysis and show-difference of modified fields across multiple approvals.
@@ -63,6 +79,8 @@ Promoted to an on-site role in Singapore under Integro Technology Pte. Ltd (a su
 
 #### Jr. Software Developer
 _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
+
+> **Core-banking change requests:** Delivered 10+ change requests, including a maker-checker approval flow and RESTful APIs exchanging data with core-banking systems.
 
 - **Requirements and design:** Drove requirement-gathering sessions and prepared technical specifications and design documentation.
 - **LO and II generation:** Delivered 10+ change requests, including LO and II generation and enhancements.

@@ -87,6 +87,8 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
         )
         if r.get("note"):
             header += f"\n{r['note']}"
+        if r.get("featured"):
+            header += f"\nKey delivery / impact: {r['featured']['name']}: {r['featured']['description']}"
         for text in _pack_bullets(header, r["bullets"], max_tokens, overlap_bullets):
             add(text, "Experience", company=r["company"], role=r["role"], period=r["period"], location=r["location"])
 

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
 import { isCoarsePointer, useAnimationFrame, useInView, useReducedMotion } from "../hooks/useMotion";
 
 interface Body {
@@ -24,7 +23,7 @@ const GROUP_STYLE: Record<string, string> = {
  */
 export default function SkillCloud({ skills }: { skills: Record<string, string[]> }) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const chipRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const chipRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const bodies = useRef<Body[]>([]);
   const pointer = useRef({ x: 0, y: 0, active: false });
   const dropped = useRef(false);
@@ -112,15 +111,16 @@ export default function SkillCloud({ skills }: { skills: Record<string, string[]
               i += 1;
               const idx = i;
               return (
-                <Link
+                <span
                   key={s}
-                  ref={(el) => (chipRefs.current[idx] = el)}
-                  to={`/resume?skill=${encodeURIComponent(s)}`}
+                  ref={(el) => {
+                    chipRefs.current[idx] = el;
+                  }}
                   style={reduced ? undefined : { transform: "translate3d(0,-200px,0)", opacity: 0 }}
-                  className={`inline-flex select-none items-center rounded-full border bg-gradient-to-br px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm will-change-transform hover:brightness-125 dark:text-white ${GROUP_STYLE[group] ?? "border-white/20 from-white/10 to-white/5"}`}
+                  className={`inline-flex select-none items-center rounded-full border bg-gradient-to-br px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm will-change-transform dark:text-white ${GROUP_STYLE[group] ?? "border-white/20 from-white/10 to-white/5"}`}
                 >
                   {s}
-                </Link>
+                </span>
               );
             })}
           </div>

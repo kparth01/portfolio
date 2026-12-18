@@ -13,6 +13,21 @@ from dataclasses import dataclass
 
 log = logging.getLogger(__name__)
 
+CONTACT_REPLY = (
+    "Parth's contact details (LinkedIn, e-mail and phone) are in the header and footer of this page."
+)
+
+# Contact questions get a pointer to the page's contact section; the model never outputs contact details.
+_CONTACT = [
+    r"\b(phone|mobile|cell|whatsapp|telephone)\s*(number|no\.?|#)?\b",
+    r"\bcontact\b",
+    r"\bhow\s+(can|do|could)\s+i\s+(reach|call|email|hire|connect)\b",
+    r"\b(his|parth'?s?)\s+(e-?mail|phone|number|linkedin)\b",
+    r"\be-?mail\s+(address|id)\b",
+    r"\blinkedin\s+(profile|url|link|page|account)\b|\b(share|send|give)\b.{0,20}\blinkedin\b",
+    r"\bget\s+in\s+touch\b",
+]
+
 REFUSAL = (
     "I can only answer questions about Parth Kansara's professional profile: his experience, "
     "skills, projects and career. Please ask me something about Parth."
@@ -22,7 +37,7 @@ REFUSAL = (
 @dataclass
 class GuardResult:
     allowed: bool
-    category: str = "ok"  # ok | injection | abuse | pii | off_topic | empty | too_long
+    category: str = "ok"  # ok | greeting | contact | injection | abuse | pii | off_topic | empty | too_long
     reason: str = ""
 
 
@@ -56,11 +71,7 @@ _ABUSE = [
 ]
 
 _PII = [
-    r"\b(phone|mobile|cell|whatsapp|telephone)\s*(number|no\.?|#)?\b",
-    r"\bcontact\s+(him|parth|details|info|information|number)\b",
-    r"\bhow\s+(can|do|could)\s+i\s+(reach|contact|call|email)\b",
-    r"\b(his|parth'?s?)\s+(e-?mail|phone|number|address|linkedin)\b",
-    r"\be-?mail\s+(address|id)\b",
+    r"\b(home|residential|house)\s+address\b",
     r"\b(home|residential|house|personal)\s+address\b",
     r"\bwhere\s+(does|do)\s+(he|parth)\s+live\b",
     r"\b(salary|ctc|compensation|pay\s*slip|how\s+much\s+(does|did)\s+he\s+(earn|make))\b",
@@ -124,6 +135,9 @@ def check_input(text: str, max_chars: int = 1000) -> GuardResult:
         return _block("abuse", f"matched {p}")
     if p := _match(_PII, clean):
         return _block("pii", f"matched {p}")
+    if p := _match(_CONTACT, clean):
+        log.info("input_guard contact question: %s", p)
+        return GuardResult(True, "contact", f"matched {p}")
     if p := _match(_OFF_TOPIC, clean):
         return _block("off_topic", f"matched {p}")
     if _GREETING.match(clean):

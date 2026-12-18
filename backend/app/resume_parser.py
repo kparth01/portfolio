@@ -30,7 +30,7 @@ def _split_links(text: str) -> tuple[str, list[dict]]:
 def parse_resume(text: str) -> dict:
     data: dict = {
         "name": "", "headline": "", "title": "", "location": "", "summary": "", "experience": [], "skills": {},
-        "education": [], "certifications": [], "open_source": [], "highlights": [],
+        "education": [], "certifications": [], "open_source": [], "highlights": [], "contact": [],
     }
     section = None
     company = None
@@ -60,13 +60,18 @@ def parse_resume(text: str) -> dict:
             if line.startswith("### "):
                 company = line[4:].strip()
             elif line.startswith("#### "):
-                role = {"company": company, "role": line[5:].strip(), "note": "", "projects": [], "bullets": [],
+                role = {"company": company, "role": line[5:].strip(), "note": "", "featured": None,
+                        "projects": [], "bullets": [],
                         "period": "", "start": "", "end": "", "location": "", "employment": ""}
                 data["experience"].append(role)
             elif role is None:
                 continue
             elif m := _ITALIC_META.match(line):
                 role.update(_parse_meta(m.group(1)))
+            elif line.startswith("> "):
+                # the one featured delivery / impact line shown on the site for this role
+                if m := _BOLD_LEAD.match(line[2:].strip()):
+                    role["featured"] = {"name": m.group(1).strip(), "description": m.group(2).strip()}
             elif item is not None:
                 if m := _BOLD_LEAD.match(item):
                     role["projects"].append({"name": m.group(1).strip(), "description": m.group(2).strip()})
@@ -75,6 +80,15 @@ def parse_resume(text: str) -> dict:
                     role["bullets"].append(item)
             else:
                 role["note"] = (role["note"] + " " + line).strip()
+        elif section == "contact" and item is not None:
+            if m := _BOLD_LEAD.match(item):
+                value, links = _split_links(m.group(2))
+                label = m.group(1).strip()
+                text = links[0]["label"] if links else value
+                href = links[0]["url"] if links else ("mailto:" + value if "@" in value
+                                                      else "tel:" + re.sub(r"[^\d+]", "", value) if label.lower() == "phone"
+                                                      else "")
+                data["contact"].append({"label": label, "value": text, "href": href})
         elif section == "skills" and item is not None:
             if m := _BOLD_LEAD.match(item):
                 data["skills"][m.group(1).strip()] = [s.strip() for s in m.group(2).split(",") if s.strip()]

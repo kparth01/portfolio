@@ -118,7 +118,8 @@ html:not(.dark) .ambient {
   pointer-events: none;
 }
 .glow-ring:hover::before,
-.glow-ring:focus-within::before {
+.glow-ring:focus-within::before,
+.glow-on::before {
   opacity: 1;
 }
 @keyframes border-flow {

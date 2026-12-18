@@ -11,7 +11,7 @@ from ..rag.vectorstore import SearchHit
 from .generate import NOT_IN_PROFILE, format_context, generate_answer
 from .grounding import check_grounding
 from .history import HistoryStore
-from .input_guard import REFUSAL, check_input
+from .input_guard import CONTACT_REPLY, REFUSAL, check_input
 from .output_guard import guard_output
 
 log = logging.getLogger(__name__)
@@ -76,6 +76,8 @@ class ChatPipeline:
             return ChatResult(REFUSAL, grounded=False, blocked=True, block_reason=guard.category)
         if guard.category == "greeting":
             return ChatResult(GREETING_REPLY, grounded=True)
+        if guard.category == "contact":
+            return ChatResult(CONTACT_REPLY, grounded=False, blocked=True, block_reason="contact")
 
         history = self.history.get(session_id)
         try:

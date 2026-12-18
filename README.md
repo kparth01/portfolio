@@ -9,7 +9,7 @@ claim-level hallucination check and output guardrails, and it supports voice in 
 - **Frontend:** React + Vite + TypeScript + Tailwind v4, with dark/light mode
 - **Data:** `data/resume.md` (source of truth) → `data/resume.pdf` + `data/vectorstore/`
 
-## Design (v2)
+## Design (v3)
 
 The site is dark by default, with a light theme available from the toggle. The hero panel uses the
 purple → pink → blue gradient from Parth's PDF resume, under the title **Sr. AI Engineer / Team Lead**.
@@ -24,15 +24,24 @@ purple → pink → blue gradient from Parth's PDF resume, under the title **Sr.
 fewer particles and no chip drift. With `prefers-reduced-motion`, every animation is switched off and all
 content shows immediately.
 
-**Layout:** each career role (company, title, dates) sits on the left, with that role's projects as one-line
-cards on the right. Education, Certifications and an Open Source carousel follow. Open Source has a GitHub link
-for each local repo whose remote was found on the machine, plus the investment advisor's live demo.
+**Layout:** a single page (the separate Resume page was removed in v3; `/resume` redirects to `/`, and the PDF stays
+downloadable from the hero, navbar and footer). The career timeline runs down the center. Each role has a short card
+on the left (company, title, dates, place) and one delivery/impact box on the right, taken from the `> **Title:** …`
+line under the role in `resume.md`. Roles from roughly 2021 on (both Accenture roles and Standard Chartered) glow and
+carry a **Recent** label; earlier roles are dimmed. On phones the line moves to the left and the card and box stack.
+Education, Certifications and an Open Source carousel follow. Open Source has a GitHub link for each local repo
+whose remote was found on the machine, plus the investment advisor's live demo.
+
+**Contact:** LinkedIn, e-mail and phone come from the `## Contact` section of `resume.md` and are shown in the hero
+and footer. They are deliberately **not** indexed for the chatbot: contact questions ("How can I reach him?") are
+routed by the input guard to a fixed reply pointing at the page's header and footer, so the model never outputs
+contact details. The full project bullets stay in `resume.md`, so the chatbot still has every detail.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Browser["React SPA (/, /resume, /chat + floating widget)"]
+    subgraph Browser["React SPA (/, /chat + floating widget)"]
       UI[Text chat] --> |POST /api/chat| API
       MIC[Mic / MediaRecorder] --> |POST /api/voice/chat| API
     end
@@ -125,7 +134,6 @@ macOS note: faiss-cpu and torch each ship their own OpenMP runtime, so `app/__in
 (Rosetta) Python, where newer torch wheels don't exist.
 
 ![Dashboard](docs/screenshots/dashboard.png)
-![Resume](docs/screenshots/resume.png)
 ![Chat](docs/screenshots/chat.png)
 
 ## API
