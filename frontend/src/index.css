@@ -217,3 +217,41 @@ html:not(.dark) .text-gradient {
   0%, 100% { opacity: 0.75; transform: scale(1); }
   50% { opacity: 1; transform: scale(1.06); }
 }
+
+/* "How my AI assistant answers" diagram: each stage lights up in turn (6 s cycle, staggered by inline
+   animation-delay) while a pulse runs along the connector after it. Static under reduced motion. */
+.pipeline-link {
+  background: linear-gradient(to bottom, rgb(236 72 153 / 0.5), rgb(124 58 237 / 0.5));
+}
+@media (min-width: 768px) {
+  .pipeline-link { background: linear-gradient(to right, rgb(236 72 153 / 0.5), rgb(124 58 237 / 0.5)); }
+}
+.pipeline-dot {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 8px;
+  width: 8px;
+  margin: -3px 0 0 -4px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 10px 2px rgb(236 72 153 / 0.9);
+  opacity: 0;
+}
+@keyframes stage-glow {
+  0%, 30%, 100% { box-shadow: 0 0 0 0 transparent; }
+  8%, 20% { border-color: rgb(236 72 153 / 0.7); box-shadow: 0 0 28px -6px rgb(236 72 153 / 0.7); }
+}
+@keyframes pipe-flow-y {
+  0% { top: 0; opacity: 0; } 2% { opacity: 1; } 12% { top: 100%; opacity: 1; } 14%, 100% { top: 100%; opacity: 0; }
+}
+@keyframes pipe-flow-x {
+  0% { left: 0; opacity: 0; } 2% { opacity: 1; } 12% { left: 100%; opacity: 1; } 14%, 100% { left: 100%; opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pipeline-stage { animation: stage-glow 6s ease-in-out infinite backwards; }
+  .pipeline-dot { animation: pipe-flow-y 6s linear infinite backwards; }
+  @media (min-width: 768px) {
+    .pipeline-dot { top: 50%; margin: -4px 0 0 -4px; animation-name: pipe-flow-x; }
+  }
+}

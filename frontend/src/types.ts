@@ -1,6 +1,8 @@
 export interface Project {
   name: string;
   description: string;
+  /** agentic-AI work, shown in its own box on the role card */
+  agentic?: boolean;
 }
 
 export interface Role {
@@ -96,4 +98,6 @@ export interface ChatMessage {
   intent?: string;
   steps?: AgentStep[];
   usage?: Usage;
+  /** true while the answer is still arriving */
+  streaming?: boolean;
 }

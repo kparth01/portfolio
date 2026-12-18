@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { PDF_URL } from "../api";
 import { EducationCerts, OpenSourceCarousel } from "../components/Background";
 import Career from "../components/Career";
+import CredibilityStrip from "../components/CredibilityStrip";
+import PipelineDiagram from "../components/PipelineDiagram";
 import avatarPng from "../assets/parth-avatar.png";
 import avatarWebp from "../assets/parth-avatar.webp";
 import { ContactLinks } from "../components/Contact";
@@ -112,6 +114,8 @@ export default function Dashboard() {
         ))}
       </section>
 
+      <CredibilityStrip />
+
       {error && <p className="card p-4 text-sm text-red-600">Couldn't load resume data: {error}. Is the backend running?</p>}
 
       {resume && (
@@ -135,6 +139,8 @@ export default function Dashboard() {
           <section>
             <OpenSourceCarousel projects={resume.open_source} />
           </section>
+
+          <PipelineDiagram />
         </>
       )}
     </div>

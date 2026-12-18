@@ -1,12 +1,18 @@
-"""HTTP routes: health, resume, chat, voice."""
+"""HTTP routes: health, resume, credibility, chat (plain and streamed), voice."""
 
 from typing import Optional
 import base64
+import json
 import logging
+import queue
+import re
+import threading
+import time
+import urllib.request
 import uuid
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -80,6 +86,85 @@ def chat(request: Request, body: ChatRequest) -> dict:
     session_id = body.session_id or uuid.uuid4().hex
     result = _services(request).pipeline.run(body.message, session_id)
     return _chat_payload(result, session_id)
+
+
+def _sse(event: str, data) -> str:
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+STREAM_CHUNK_DELAY = 0.02  # seconds between answer chunks
+
+
+@router.post("/chat/stream")
+@limiter.limit(RATE)
+def chat_stream(request: Request, body: ChatRequest):
+    """Server-sent events: `step` as each agent step completes, then the answer in `token` chunks, then `done`
+    with the full payload. The answer is streamed only after the fact-check and output guardrail have run, so
+    nothing unchecked ever reaches the visitor."""
+    session_id = body.session_id or uuid.uuid4().hex
+    pipeline = _services(request).pipeline
+    events: "queue.Queue[tuple[str, object]]" = queue.Queue()
+
+    def work() -> None:
+        try:
+            result = pipeline.run(body.message, session_id, on_step=lambda st: events.put(("step", st)))
+            events.put(("result", result))
+        except Exception as e:  # noqa: BLE001
+            log.exception("stream chat failed")
+            events.put(("error", str(e)))
+
+    threading.Thread(target=work, daemon=True).start()
+
+    def gen():
+        while True:
+            kind, item = events.get()
+            if kind == "step":
+                yield _sse("step", item)
+            elif kind == "error":
+                yield _sse("error", {"detail": "Sorry, I couldn't answer that right now."})
+                return
+            else:
+                payload = _chat_payload(item, session_id)
+                for piece in re.findall(r"\S+\s*", payload["answer"]):
+                    yield _sse("token", piece)
+                    time.sleep(STREAM_CHUNK_DELAY)
+                yield _sse("done", payload)
+                return
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# Ollama Codex install count, read from the VS Code Marketplace's public API and cached. The site shows the count
+# only when this lookup succeeded, so it is always a verified number, never a hard-coded one.
+MARKETPLACE_ID = "kparth01.ollama-codex"
+_CRED_TTL = 6 * 3600
+_cred_cache: dict = {"at": 0.0, "installs": None}
+
+
+def fetch_marketplace_installs(ext_id: str = MARKETPLACE_ID, timeout: float = 4.0) -> Optional[int]:
+    body = json.dumps({"filters": [{"criteria": [{"filterType": 7, "value": ext_id}]}], "flags": 914}).encode()
+    req = urllib.request.Request(
+        "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery", data=body, method="POST",
+        headers={"Content-Type": "application/json", "Accept": "application/json;api-version=3.0-preview.1"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = json.load(r)
+        ext = data["results"][0]["extensions"][0]
+        stats = {s["statisticName"]: s["value"] for s in ext.get("statistics", [])}
+        return int(stats["install"]) if "install" in stats else None
+    except Exception as e:  # noqa: BLE001
+        log.warning("marketplace lookup failed: %s", e)
+        return None
+
+
+@router.get("/credibility")
+def credibility() -> dict:
+    now = time.time()
+    if now - _cred_cache["at"] > _CRED_TTL or _cred_cache["installs"] is None and now - _cred_cache["at"] > 300:
+        installs = fetch_marketplace_installs()
+        _cred_cache.update(at=now, installs=installs if installs is not None else _cred_cache["installs"])
+    return {"ollama_codex_installs": _cred_cache["installs"], "source": "VS Code Marketplace"}
 
 
 async def _read_audio(audio: UploadFile) -> tuple[bytes, str]:

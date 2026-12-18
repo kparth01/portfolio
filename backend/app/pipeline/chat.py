@@ -4,10 +4,15 @@
                              └─ intent classifier (LLM, JSON)
                                   ├─ greeting / goodbye / capabilities ─► small talk (LLM) ─────► END
                                   ├─ off_topic / abuse_injection ───────► refusal ──────────────► END
-                                  └─ profile ─► follow-up rewrite (LLM, only with history)
+                                  └─ profile / evaluative ─► follow-up rewrite (LLM, only with history)
                                                  └─► ReAct loop: think (LLM, JSON) ⇄ act (retrieval tools)
                                                        └─► answer writer (LLM, cited) ─► fact-check (LLM judge +
                                                            embedding similarity) ─► output guardrail ──────► END
+
+Evaluative questions ("why should I hire him?", fit for a role, strengths) take the profile path with three changes:
+the agent starts from get_highlights (summary + key achievements), the answer writer uses the pitch prompt (a
+tailored case made only of cited facts), and a grounded pitch ends with "What's your tech stack?" (asked once per
+conversation) so the visitor's reply can be matched to his experience.
 
 Every model call is recorded in a per-request Trace (step, model, input/output tokens, time): it is returned
 with the answer for the steps panel in the chat UI and written to the log.
@@ -19,7 +24,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Any, TypedDict
+from typing import Any, Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
@@ -32,7 +37,7 @@ from .history import HistoryStore
 from .input_guard import CONTACT_REPLY, REFUSAL, check_input
 from .output_guard import guard_output
 from .prompts import (AGENT_PROMPT, ASSISTANT_INFO, CAPABILITIES, CLASSIFIER_PROMPT, INTENTS, REWRITE_PROMPT,
-                      SMALLTALK_PROMPT)
+                      SMALLTALK_PROMPT, TECH_STACK_QUESTION)
 from .trace import Trace, TracedEmbedder, TracedLLM
 
 log = logging.getLogger(__name__)
@@ -52,7 +57,12 @@ _GOODBYE = re.compile(r"^\s*(ok(ay)?[, ]+)?(thanks?( you)?[,! ]*)?(bye|goodbye|g
                       r"that'?s\s+all|take\s+care|have\s+a\s+(good|nice|great)\s+(day|one|evening))\b", re.IGNORECASE)
 _CAPABILITIES = re.compile(r"\b(what\s+can\s+(you|i)\s+(do|help|ask)|who\s+are\s+you|what\s+are\s+you|"
                            r"how\s+does\s+this\s+(work|chat)|what\s+do\s+you\s+do|help\s+me\s+with\s+what)\b", re.IGNORECASE)
+_EVALUATIVE = re.compile(r"\b(why\s+((should|would)\s+(i|we|anyone)\s+)?(hire|choose|pick|consider)|"
+                         r"(good|right|strong|best)\s+(fit|match|candidate)|\bfit\s+for\b|"
+                         r"(key|top|main|biggest|core)?\s*strengths?\b|what\s+(would|does|can)\s+(he|you|parth)\s+bring|"
+                         r"\bhire\s+(him|you|parth)\b|stand\s+out|unique\s+selling|\busp\b)", re.IGNORECASE)
 _HARD_BLOCK = {"empty", "too_long", "injection", "abuse", "pii"}
+ANSWER_INTENTS = ("profile", "evaluative")
 _ROLE_ALIASES = {"scb": "standard chartered", "msi": "msi global", "integro": "aurionpro"}
 
 
@@ -75,6 +85,8 @@ def rule_intent(message: str, category: str | None = None) -> str:
         return "capabilities"
     if category == "greeting":
         return "greeting"
+    if _EVALUATIVE.search(message):
+        return "evaluative"
     if category == "off_topic":
         return "off_topic"
     return "profile"
@@ -163,6 +175,26 @@ def _tidy_opening(text: str) -> str:
     return rest[:1].upper() + rest[1:]
 
 
+_TASK_OPENER = re.compile(r"^\W*(explain|what|how|why|who|when|where|which|tell|describe|list|define|compare|write|"
+                          r"give|show|summari[sz]e|can\s+you|could\s+you|is|does|did|has)\b", re.IGNORECASE)
+_HOW_ARE_YOU = re.compile(r"\bhow\s+(are|r)\s+(you|u)\b|\bhow'?s\s+it\s+going\b", re.IGNORECASE)
+
+
+def looks_like_small_talk(message: str, category: str | None = None) -> bool:
+    """A small-talk reply is only for messages that really are small talk: a model that calls a real question
+    'capabilities' or 'greeting' must not get to answer it without research (e.g. "Explain how transformers work")."""
+    if _GOODBYE.search(message) or _CAPABILITIES.search(message) or category == "greeting":
+        return True
+    task = _TASK_OPENER.search(message) and not _HOW_ARE_YOU.search(message)
+    return len(message.split()) <= 6 and not task
+
+
+def asked_tech_stack(history: list[dict]) -> bool:
+    """True when the assistant's last reply ended with the tech-stack question."""
+    last = next((m["content"] for m in reversed(history) if m.get("role") == "assistant"), "")
+    return last.rstrip().endswith(TECH_STACK_QUESTION)
+
+
 def _conversation(history: list[dict], turns: int = 2, limit: int = 300) -> str:
     msgs = [m for m in history if m.get("role") in ("user", "assistant")][-2 * turns:]
     return "\n".join(f"{m['role'].upper()}: {strip_citations(m['content'])[:limit]}" for m in msgs) or "(none)"
@@ -207,8 +239,10 @@ class ChatPipeline:
         g.add_edge("verify", END)
         return g.compile()
 
-    def run(self, message: str, session_id: str = "default") -> ChatResult:
-        trace = Trace()
+    def run(self, message: str, session_id: str = "default",
+            on_step: Callable[[dict], None] | None = None) -> ChatResult:
+        """Answer one message. on_step, if given, is called with each trace step as it starts (for streaming)."""
+        trace = Trace(listener=on_step)
         state: ChatState = {"message": message, "session_id": session_id, "trace": trace,
                             "history": self.history.get(session_id), "hits": [], "calls": [], "scratchpad": []}
         try:
@@ -219,7 +253,7 @@ class ChatPipeline:
             result = ChatResult(ERROR_REPLY, grounded=False, intent="error")
         result.steps, result.usage = trace.as_list(), trace.usage()
         trace.log(session_id, result.intent)
-        if result.intent in ("profile", "greeting", "goodbye", "capabilities"):
+        if result.intent in ANSWER_INTENTS + ("greeting", "goodbye", "capabilities"):
             self.history.add_turn(session_id, message, result.answer)
         return result
 
@@ -252,6 +286,12 @@ class ChatPipeline:
         if intent not in INTENTS:
             intent = rule_intent(st["message"], st.get("rule_category"))
             st["trace"].add("Intent fallback", "rules", detail=f"model output unusable: {intent}")
+        if intent in ("greeting", "goodbye", "capabilities") and not looks_like_small_talk(
+                st["message"], st.get("rule_category")):
+            intent = "profile"  # a real question: research it (it declines if the profile has no answer)
+        if intent in ("profile", "off_topic") and asked_tech_stack(st["history"]):
+            # the visitor is answering "What's your tech stack?": match it to his experience
+            intent = "evaluative"
         last = st["trace"].steps[-1]
         if last.step == "Intent classifier" and not last.detail.startswith("failed"):
             last.detail = intent
@@ -262,7 +302,7 @@ class ChatPipeline:
         intent = st["intent"]
         if intent in ("greeting", "goodbye", "capabilities"):
             return "smalltalk"
-        return "rewrite" if intent == "profile" else "refuse"
+        return "rewrite" if intent in ANSWER_INTENTS else "refuse"
 
     def _smalltalk(self, st: ChatState) -> dict:
         intent = st["intent"]
@@ -312,22 +352,30 @@ class ChatPipeline:
     def _think(self, st: ChatState) -> dict:
         calls, question = st["calls"], st["question"]
         n = len(calls) + 1
-        if len(calls) >= self.max_agent_steps:
+        evaluative = st.get("intent") == "evaluative"
+        max_steps = self.max_agent_steps + (1 if evaluative else 0)  # a pitch needs the overview plus specifics
+        if len(calls) >= max_steps:
             return {"next_action": {"action": "finish", "input": ""}}
+        if evaluative and not calls:  # start every pitch from the summary and key achievements
+            st["trace"].add(f"ReAct step {n} · think", "rules", detail="get_highlights('') · evaluative: start from highlights")
+            return {"next_action": {"action": "get_highlights", "input": "",
+                                    "thought": "Start from his summary and key achievements."}}
         llm = TracedLLM(self.llm, st["trace"], f"ReAct step {n} · think")
         pad = "\n\n".join(st["scratchpad"]) or "(empty: no tool called yet)"
         user = f"QUESTION: {question}\n\nSCRATCHPAD:\n{pad}\n\nReply with your next step as JSON."
         data: dict[str, Any] = {}
         try:
-            reply = llm.chat([{"role": "system", "content": AGENT_PROMPT.format(max_steps=self.max_agent_steps)},
+            reply = llm.chat([{"role": "system", "content": AGENT_PROMPT.format(max_steps=max_steps)},
                               {"role": "user", "content": user}], temperature=0.0, max_tokens=120, json_mode=True)
             data = _json(reply.text)
         except ProviderError as e:
             log.warning("agent think failed (%s)", e)
         action = str(data.get("action", "")).strip().lower().replace("()", "")
         arg = str(data.get("input", "") or "").strip()
-        if action not in ("search_profile", "get_role", "get_timeline", "finish"):
+        if action not in ("search_profile", "get_role", "get_timeline", "get_highlights", "finish"):
             action, arg = ("finish", "") if calls else ("search_profile", question)
+        if action == "get_highlights":
+            arg = ""
         if action == "search_profile" and not arg:
             arg = question
         if action == "get_role" and not arg:
@@ -357,7 +405,8 @@ class ChatPipeline:
             found = self._lookup(action, arg)
             st["trace"].add(label, "index", ms=(time.perf_counter() - t0) * 1000)
         if st["trace"].steps[-1].step == label:
-            st["trace"].steps[-1].detail = f"{arg or 'career timeline'} → {len(found)} excerpt(s)"
+            what = arg or {"get_timeline": "career timeline", "get_highlights": "summary + highlights"}.get(action, "")
+            st["trace"].steps[-1].detail = f"{what} → {len(found)} excerpt(s)"
         hits = list(st["hits"])
         seen = {h.chunk["id"] for h in hits}
         lines = []
@@ -377,6 +426,8 @@ class ChatPipeline:
         chunks = self.retriever.store.chunks
         if action == "get_timeline":
             return [SearchHit(c, 1.0) for c in chunks if c.get("section") == "Career Timeline"]
+        if action == "get_highlights":
+            return [SearchHit(c, 1.0) for c in chunks if c.get("section") in ("Summary", "Highlights")]
         name = arg.lower().strip()
         name = _ROLE_ALIASES.get(name, name)
         out = []
@@ -393,11 +444,12 @@ class ChatPipeline:
         if not hits:
             log.info("no excerpts found for: %r", st["question"])
             st["trace"].add("Answer writer", "rules", detail="no matching excerpts: not in profile")
-            return {"result": ChatResult(NOT_IN_PROFILE, grounded=False, intent="profile")}
-        llm = TracedLLM(self.llm, st["trace"], "Answer writer")
-        draft = generate_answer(llm, st["question"], hits, st["history"])
+            return {"result": ChatResult(NOT_IN_PROFILE, grounded=False, intent=st.get("intent", "profile"))}
+        pitch = st.get("intent") == "evaluative"
+        llm = TracedLLM(self.llm, st["trace"], "Pitch writer" if pitch else "Answer writer")
+        draft = generate_answer(llm, st["question"], hits, st["history"], pitch=pitch)
         if is_not_in_profile(draft) or not draft.strip():
-            return {"result": ChatResult(NOT_IN_PROFILE, grounded=False, intent="profile")}
+            return {"result": ChatResult(NOT_IN_PROFILE, grounded=False, intent=st.get("intent", "profile"))}
         return {"draft": draft, "hits": hits}
 
     def _verify(self, st: ChatState) -> dict:
@@ -415,4 +467,8 @@ class ChatPipeline:
                   detail=f"removed {len(out.removed)} sentence(s)" if out.removed else "passed")
         ok = grounded.grounded and out.text != NOT_IN_PROFILE
         text = _tidy_opening(out.text) if ok else out.text
-        return {"result": ChatResult(text, grounded=ok, sources=_sources(hits, out.text) if ok else [], intent="profile")}
+        intent = st.get("intent", "profile")
+        if ok and intent == "evaluative" and not any(
+                m.get("role") == "assistant" and TECH_STACK_QUESTION in m.get("content", "") for m in st["history"]):
+            text = f"{text}\n\n{TECH_STACK_QUESTION}"  # asked once per conversation, after the checked facts
+        return {"result": ChatResult(text, grounded=ok, sources=_sources(hits, out.text) if ok else [], intent=intent)}

@@ -10,7 +10,7 @@ import json
 import logging
 import time
 from dataclasses import asdict, dataclass, field
-from typing import Sequence
+from typing import Callable, Sequence
 
 import numpy as np
 
@@ -38,11 +38,17 @@ class Step:
 @dataclass
 class Trace:
     steps: list[Step] = field(default_factory=list)
+    listener: Callable[[dict], None] | None = None  # told about each step as it is recorded (streaming)
 
     def add(self, step: str, model: str, input_tokens: int = 0, output_tokens: int = 0, ms: float = 0.0,
             detail: str = "", estimated: bool = False) -> Step:
         s = Step(step, model, int(input_tokens), int(output_tokens), int(round(ms)), detail[:160], estimated)
         self.steps.append(s)
+        if self.listener:
+            try:
+                self.listener(asdict(s))
+            except Exception:  # noqa: BLE001  (a closed stream must not break the answer)
+                log.debug("trace listener failed", exc_info=True)
         return s
 
     def usage(self) -> dict:

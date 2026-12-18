@@ -102,6 +102,13 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
         for text in _pack_bullets(header, r["bullets"], max_tokens, overlap_bullets):
             add(text, "Experience", company=r["company"], role=r["role"], period=r["period"], location=r["location"],
                 extra={"current": True} if current else {})
+        # agentic-AI work also gets a chunk of its own, so "agentic" questions retrieve it directly instead of the
+        # role's headline deliveries (which the profile does not call agentic)
+        for proj in (p for p in r.get("projects", []) if p.get("agentic")):
+            add(f"Section: Experience | {name} | {r['role']} at {r['company']} | {r['period']}\n"
+                f"Agentic AI work in production ({proj['name']}): {proj['description']}",
+                "Experience", company=r["company"], role=r["role"], period=r["period"], location=r["location"],
+                extra={"current": True, "agentic": True} if current else {"agentic": True})
 
     if data["experience"]:
         lines = [f"- {r['role']} at {r['company']}, {r['period']}, {r['location']}"

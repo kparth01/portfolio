@@ -74,7 +74,10 @@ def parse_resume(text: str) -> dict:
                     role["featured"] = {"name": m.group(1).strip(), "description": m.group(2).strip()}
             elif item is not None:
                 if m := _BOLD_LEAD.match(item):
-                    role["projects"].append({"name": m.group(1).strip(), "description": m.group(2).strip()})
+                    name = m.group(1).strip()
+                    # agentic-AI work gets its own box on the role card (site only; the PDF lists it as a bullet)
+                    role["projects"].append({"name": name, "description": m.group(2).strip(),
+                                             "agentic": "agentic" in name.lower()})
                     role["bullets"].append(f"{m.group(1).strip()}: {m.group(2).strip()}")
                 else:
                     role["bullets"].append(item)

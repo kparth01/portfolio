@@ -7,6 +7,8 @@ import { useBrowserSpeech } from "../hooks/useSpeech";
 import type { AgentStep, ChatMessage, Usage } from "../types";
 
 export const SUGGESTED = [
+  "Why hire Parth?",
+  "What agentic AI experience does Parth have?",
   "What does Parth do at Accenture?",
   "Tell me about his RAG chatbot",
   "Tell me about the SGD 500K savings",
@@ -31,9 +33,19 @@ function Citations({ text }: { text: string }) {
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-/** How the answer was made: every agent step with its model and tokens, plus the totals. Shown to every visitor. */
-function StepsPanel({ steps, usage, defaultOpen }: { steps: AgentStep[]; usage?: Usage; defaultOpen: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
+/** What the agent is doing now, from the last step it finished (steps stream in as they complete). */
+function progressLabel(steps: AgentStep[]): string {
+  const last = steps[steps.length - 1]?.step ?? "";
+  if (!last) return "Checking your question…";
+  if (last === "Input guardrail") return "Understanding the question…";
+  if (/^(Intent|Follow-up|ReAct)/.test(last)) return "Researching Parth's profile…";
+  if (/writer|^Fact-check/.test(last)) return "Fact-checking every sentence…";
+  return "Finishing…";
+}
+
+/** How the answer was made: every agent step with its model and tokens, plus the totals. Collapsed by default. */
+function StepsPanel({ steps, usage }: { steps: AgentStep[]; usage?: Usage }) {
+  const [open, setOpen] = useState(false);
   const total = usage ?? {
     input_tokens: steps.reduce((a, s) => a + s.input_tokens, 0),
     output_tokens: steps.reduce((a, s) => a + s.output_tokens, 0),
@@ -51,9 +63,9 @@ function StepsPanel({ steps, usage, defaultOpen }: { steps: AgentStep[]; usage?:
         className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left font-medium hover:text-g-violet dark:hover:text-pink-300"
       >
         <Workflow size={12} className="shrink-0 text-g-violet dark:text-pink-300" />
-        <span>Agent steps</span>
+        <span className="whitespace-nowrap">{open ? "Hide how I answered" : "Show how I answered"}</span>
         <span className="text-slate-400">·</span>
-        <span>{steps.length} steps, {total.model_calls} model calls, {fmt(total.total_tokens)} tokens{total.estimated ? "*" : ""}</span>
+        <span className="min-w-0 truncate text-slate-500 dark:text-slate-400">{steps.length} steps, {total.model_calls} model calls, {fmt(total.total_tokens)} tokens{total.estimated ? "*" : ""}</span>
         <ChevronDown size={12} className={`ml-auto shrink-0 transition ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -97,7 +109,7 @@ function StepsPanel({ steps, usage, defaultOpen }: { steps: AgentStep[]; usage?:
   );
 }
 
-function Bubble({ m, latest = false }: { m: ChatMessage; latest?: boolean }) {
+function Bubble({ m }: { m: ChatMessage }) {
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
@@ -112,11 +124,12 @@ function Bubble({ m, latest = false }: { m: ChatMessage; latest?: boolean }) {
     <div className="flex items-start justify-start gap-2.5">
       <Avatar size={32} className="mt-0.5" />
       <div className="max-w-[85%] space-y-2">
-        <div className="rounded-2xl rounded-bl-md bg-slate-100 px-4 py-2.5 text-sm leading-relaxed dark:bg-white/[0.07]">
+        <div data-answer className="whitespace-pre-line rounded-2xl rounded-bl-md bg-slate-100 px-4 py-2.5 text-sm leading-relaxed dark:bg-white/[0.07]">
           {m.viaVoice && <Volume2 size={12} className="mr-1 inline text-brand-500" />}
           <Citations text={m.content} />
+          {m.streaming && <span aria-hidden className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-g-violet align-middle" />}
         </div>
-        {!m.blocked && (m.intent ?? "profile") === "profile" && (
+        {!m.streaming && !m.blocked && ["profile", "evaluative"].includes(m.intent ?? "profile") && (
           <div className="flex flex-wrap items-center gap-1.5 px-1 text-[11px] text-slate-500 dark:text-slate-400">
             {m.grounded ? (
               <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400"><ShieldCheck size={12} /> Grounded</span>
@@ -130,14 +143,14 @@ function Bubble({ m, latest = false }: { m: ChatMessage; latest?: boolean }) {
             ))}
           </div>
         )}
-        {m.steps && m.steps.length > 0 && <StepsPanel steps={m.steps} usage={m.usage} defaultOpen={latest} />}
+        {m.steps && m.steps.length > 0 && <StepsPanel steps={m.steps} usage={m.usage} />}
       </div>
     </div>
   );
 }
 
 export default function ChatPanel({ compact = false }: { compact?: boolean }) {
-  const { messages, loading, error, serverVoice, ask, askVoice, reset } = useChat();
+  const { messages, loading, error, liveSteps, serverVoice, ask, askVoice, reset, voiceRequested, consumeVoiceRequest, setError } = useChat();
   const rec = useRecorder();
   const speech = useBrowserSpeech();
   // Cloud voice (Whisper/TTS) when the backend has keys; otherwise the browser's own speech engine.
@@ -151,6 +164,19 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, loading]);
+
+  // the floating "Talk to my AI" button asks whichever chat panel is on screen to start listening
+  useEffect(() => {
+    if (!voiceRequested || !consumeVoiceRequest()) return;
+    if (!micSupported) {
+      setError("Voice isn't supported in this browser. Type your question instead.");
+      return;
+    }
+    if (!listening && !loading) void toggleMic();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voiceRequested]);
+
+  const streamingNow = messages.some((m) => m.streaming);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -192,9 +218,12 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
             </div>
           </div>
         )}
-        {messages.map((m, i) => <Bubble key={m.id} m={m} latest={i === messages.length - 1} />)}
-        {loading && (
-          <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Thinking…</div>
+        {messages.map((m) => <Bubble key={m.id} m={m} />)}
+        {loading && !streamingNow && (
+          <div data-progress className="flex items-center gap-2 text-sm text-slate-500" aria-live="polite">
+            <Loader2 size={14} className="animate-spin" /> {progressLabel(liveSteps)}
+            {liveSteps.length > 0 && <span className="text-[11px] text-slate-400">{liveSteps.length} steps done</span>}
+          </div>
         )}
         {(error || rec.error || speech.error) && <p className="text-sm text-red-600 dark:text-red-400">{error || rec.error || speech.error}</p>}
         <div ref={endRef} />

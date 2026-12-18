@@ -58,7 +58,7 @@ export function OpenSourceCarousel({ projects: all }: { projects: Resume["open_s
       </div>
       <div
         ref={track}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-4 pb-4 sm:-mx-6 sm:px-6"
+        className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto scroll-smooth px-4 pb-4 sm:-mx-6 sm:scroll-px-6 sm:px-6"
         tabIndex={0}
         aria-label="Open source projects"
       >
@@ -67,7 +67,7 @@ export function OpenSourceCarousel({ projects: all }: { projects: Resume["open_s
             key={p.name}
             data-card
             data-top={p.top || undefined}
-            className={`card glow-ring relative flex w-[85%] shrink-0 snap-start flex-col overflow-hidden p-6 sm:w-[380px] ${p.top ? "glow-on" : ""}`}
+            className={`card glow-ring relative flex w-[85%] shrink-0 snap-start flex-col overflow-hidden p-6 sm:w-[380px] lg:w-[calc((100%-2.5rem)/3)] ${p.top ? "glow-on" : ""}`}
           >
             <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${["from-g-pink to-g-violet", "from-g-violet to-g-blue", "from-g-blue to-g-pink"][i % 3]}`} />
             <div className="flex items-center justify-between gap-2">

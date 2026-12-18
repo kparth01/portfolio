@@ -26,6 +26,7 @@ Clients include a government agency and UBS Bank.
 - **APAC GenAI speech analytics:** Architected and delivered an end-to-end GenAI system for APAC with a team of 4 developers, turning call audio into text and analytics and cutting 3 days of manual work to under 5 minutes.
 - **RAG knowledge-base chatbot:** Led the team that architected and delivered a ReAct-based RAG chatbot on Azure for 5K+ active users, answering compliance, onboarding, technical and process questions and improving business efficiency by 30%.
 - **Grounded retrieval and guardrails:** Designed vector-database retrieval for grounded answers, with input and output guardrails that raised answer accuracy from 45% to 87%.
+- **Production agentic AI:** Built a work chatbot whose prompt classifier labels every request REFUSE, ALLOW or CLARIFY, with evals and human-in-the-loop (HITL) review on the CLARIFY path; a LangGraph ReAct data agent that calls APIs through MCP; a ChartAgent that outputs bar and pie chart JSON; and a RAG Query Agent over Confluence and SharePoint.
 
 #### App Development Specialist
 _Oct 2021 – Oct 2024 · Singapore · Full-time_
@@ -113,5 +114,6 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 - Delivered automation of manual banking processes that contributed to more than SGD 500K in annual savings (Aurionpro / Integro Technology).
 - Managed a team of 3 developers (onsite) to deliver a notification hub on AWS with 40% faster notification delivery than the legacy system at Accenture.
 - Architected an end-to-end GenAI system for APAC at Accenture that cuts 3 days of manual work to under 5 minutes, and added guardrails that raised chatbot answer accuracy from 45% to 87%.
+- Built production agentic AI at Accenture: a work chatbot with a REFUSE / ALLOW / CLARIFY prompt classifier plus evals and human-in-the-loop (HITL) review on the CLARIFY path, a LangGraph ReAct data agent that calls APIs through MCP, a ChartAgent that outputs bar and pie chart JSON, and a RAG Query Agent over Confluence and SharePoint.
 - Led go-live activities as Team Lead and drove migrations of legacy and on-prem applications to AWS and Azure.
 - Career progression from Jr. Software Developer in Mumbai to Senior AI Engineer / Team Lead in Singapore across 11+ years.

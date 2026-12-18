@@ -94,7 +94,7 @@ _TECH = sorted([
     "Azure Cloud", "Azure App Services", "Azure Blob Storage", "Azure", "AWS Lambda", "AWS API Gateway", "AWS",
     "SNS", "SQS", "DynamoDB", "ReactJS", "Ant Design", "PostgreSQL", "Cassandra", "Gradle", "Maven", "JPA", "OPA",
     "Camunda", "JUnit", "Mockito", "SonarQube", "JaCoCo", "Jenkins", "GitLab", "Nexus Repository", "RAG", "ReAct",
-    "RESTful", "SGD 500K", "5K+", "40% faster", "team of 3 developers", "3 days", "under 5 minutes", "30%", "45% to 87%", "team of 4 developers", r"JDK \d+(?:\.\d+)?",
+    "RESTful", "MCP", "HITL", "ChartAgent", "RAG Query Agent", "SGD 500K", "5K+", "40% faster", "team of 3 developers", "3 days", "under 5 minutes", "30%", "45% to 87%", "team of 4 developers", r"JDK \d+(?:\.\d+)?",
 ], key=len, reverse=True)
 _TECH_RE = re.compile(r"(?<![\w-])(" + "|".join(t if "\\" in t else re.escape(t) for t in _TECH) + r")(?!\w)")
 
