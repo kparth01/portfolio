@@ -33,7 +33,8 @@ Education, Certifications and an Open Source carousel follow. Open Source has a 
 whose remote was found on the machine, plus the investment advisor's live demo.
 
 **Photo:** the hero shows Parth's full portrait with the background removed (macOS Vision subject lift), standing
-on the bottom edge of the gradient panel (`frontend/public/parth-portrait.webp`, about 40 KB). The "Now" card floats
+on the bottom edge of the gradient panel over a soft pink → violet → blue glow. Assets: `frontend/src/assets/parth-portrait.png`
+(transparent PNG) plus a WebP copy (~33 KB) that browsers load first. The original photo is not in git. The "Now" card floats
 over it on desktop and sits above it on phones. A head-and-shoulders crop (`parth.webp`) is the chat's avatar.
 
 **Contact:** LinkedIn, e-mail and phone come from the `## Contact` section of `resume.md` and are shown in the hero

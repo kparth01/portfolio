@@ -211,3 +211,9 @@ html:not(.dark) .text-gradient {
     transition: none;
   }
 }
+
+/* hero portrait glow: slow, gentle breathing (off with reduced motion via motion-safe) */
+@keyframes glow-breathe {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}

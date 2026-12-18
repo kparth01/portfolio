@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { PDF_URL } from "../api";
 import { EducationCerts, OpenSourceCarousel } from "../components/Background";
 import Career from "../components/Career";
-const PHOTO_URL = "/parth-portrait.webp";
+import portraitPng from "../assets/parth-portrait.png";
+import portraitWebp from "../assets/parth-portrait.webp";
 import { ContactLinks } from "../components/Contact";
 import ParticleField from "../components/ParticleField";
 import Reveal from "../components/Reveal";
@@ -80,15 +81,23 @@ export default function Dashboard() {
               </ul>
             </Reveal>
             <Reveal delay={150} className="relative w-[min(80%,340px)] lg:w-full lg:max-w-[460px]">
-              <span aria-hidden className="absolute inset-x-[8%] bottom-0 top-[12%] rounded-full bg-white/25 blur-3xl" />
-              <img
-                src={PHOTO_URL}
-                alt="Parth Kansara"
-                width={760}
-                height={753}
-                fetchPriority="high"
-                className="relative block w-full drop-shadow-[0_20px_40px_rgb(30_10_60/0.45)]"
+              {/* soft gradient glow behind the cut-out, in the site's pink → violet → blue */}
+              <span
+                aria-hidden
+                className="absolute inset-x-[6%] bottom-0 top-[10%] rounded-full bg-gradient-to-br from-g-pink/70 via-g-violet/60 to-g-blue/70 blur-3xl motion-safe:animate-[glow-breathe_8s_ease-in-out_infinite]"
               />
+              <span aria-hidden className="absolute inset-x-[22%] top-[18%] h-[45%] rounded-full bg-white/20 blur-2xl" />
+              <picture>
+                <source srcSet={portraitWebp} type="image/webp" />
+                <img
+                  src={portraitPng}
+                  alt="Parth Kansara"
+                  width={640}
+                  height={635}
+                  fetchPriority="high"
+                  className="relative block w-full drop-shadow-[0_20px_40px_rgb(30_10_60/0.45)]"
+                />
+              </picture>
             </Reveal>
           </div>
         </div>
