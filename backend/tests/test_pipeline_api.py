@@ -93,3 +93,14 @@ def test_contact_question_gets_contact_reply_without_llm(keyword_embedder):
     llm = FakeLLM()
     r = _pipeline(keyword_embedder, llm).run("How can I contact Parth?", "s10")
     assert r.answer == CONTACT_REPLY and not llm.calls and r.blocked
+
+
+def test_not_in_profile_reply_is_gentle_and_covers_model_phrase():
+    from app.pipeline.generate import MODEL_NOT_IN_PROFILE, NOT_IN_PROFILE
+    from app.pipeline.chat import is_not_in_profile
+    from app.pipeline.output_guard import guard_output
+
+    assert NOT_IN_PROFILE.startswith(MODEL_NOT_IN_PROFILE)
+    assert "I can only help with questions about his experience, skills, projects and career." in NOT_IN_PROFILE
+    assert is_not_in_profile(MODEL_NOT_IN_PROFILE) and is_not_in_profile(NOT_IN_PROFILE)
+    assert guard_output(MODEL_NOT_IN_PROFILE, "context").text == NOT_IN_PROFILE

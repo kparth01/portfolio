@@ -100,7 +100,7 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 
 ## Certifications
 
-- AWS Cloud Practitioner Certified
+- AWS Certified Cloud Practitioner
 
 ## Open Source
 

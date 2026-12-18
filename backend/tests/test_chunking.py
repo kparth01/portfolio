@@ -30,7 +30,7 @@ def test_parser_reads_projects_notes_and_new_sections():
     assert "React" not in sai["skills"]  # "ReAct" agent framework must not tag the React skill
     assert data["education"][0]["period"] == "2010 – 2014"
     assert "University of Mumbai" in data["education"][0]["detail"]
-    assert data["certifications"] == ["AWS Cloud Practitioner Certified"]
+    assert data["certifications"] == ["AWS Certified Cloud Practitioner"]
     oss = {p["name"]: p for p in data["open_source"]}
     names = [p["name"] for p in data["open_source"]]
     # the three top projects come first, in Parth's order; reel-maker follows

@@ -10,7 +10,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 
-from .generate import NOT_IN_PROFILE
+from .generate import MODEL_NOT_IN_PROFILE, NOT_IN_PROFILE
 from .grounding import split_claims, strip_citations
 
 log = logging.getLogger(__name__)
@@ -87,8 +87,8 @@ def tidy_citations(text: str) -> str:
 
 def guard_output(answer: str, context: str) -> OutputGuardResult:
     answer = tidy_citations(answer)
-    if answer.strip() == NOT_IN_PROFILE:
-        return OutputGuardResult(answer)
+    if answer.strip() in (NOT_IN_PROFILE, MODEL_NOT_IN_PROFILE):
+        return OutputGuardResult(NOT_IN_PROFILE)
     context_lower = context.lower()
     kept: list[str] = []
     removed: list[tuple[str, str]] = []

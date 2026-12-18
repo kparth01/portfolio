@@ -17,7 +17,7 @@ import numpy as np
 
 from ..providers.base import LLM, Embedder, ProviderError, l2_normalize
 from ..rag.vectorstore import SearchHit
-from .generate import NOT_IN_PROFILE
+from .generate import MODEL_NOT_IN_PROFILE, NOT_IN_PROFILE
 
 log = logging.getLogger(__name__)
 
@@ -107,7 +107,7 @@ def check_grounding(
     min_similarity: float = 0.25,
     min_supported_ratio: float = 0.5,
 ) -> GroundingResult:
-    if not answer or answer.strip().rstrip(".") == NOT_IN_PROFILE.rstrip(".") or not hits:
+    if not answer or answer.strip().rstrip(".") in {NOT_IN_PROFILE.rstrip("."), MODEL_NOT_IN_PROFILE.rstrip(".")} or not hits:
         return GroundingResult(NOT_IN_PROFILE, grounded=False, fallback=True)
 
     raw_claims = split_claims(answer)
