@@ -9,7 +9,7 @@ claim-level hallucination check and output guardrails, and it supports voice in 
 - **Frontend:** React + Vite + TypeScript + Tailwind v4, with dark/light mode
 - **Data:** `data/resume.md` (source of truth) → `data/resume.pdf` + `data/vectorstore/`
 
-## Design (v9)
+## Design (v10)
 
 The site is dark by default, with a light theme available from the toggle. The hero panel uses the
 purple → pink → blue gradient from Parth's PDF resume, under the title **Sr. AI Engineer / Team Lead**.
@@ -32,16 +32,14 @@ carry a **Recent** label; earlier roles are dimmed. On phones the line moves to 
 Education, Certifications and an Open Source carousel follow. Open Source has a GitHub link for each local repo
 whose remote was found on the machine, plus the investment advisor's live demo.
 
-**Hero:** a black frame (black in both themes) with a gradient hairline, holding two boxes of exactly the same width
-and height on desktop (equal grid halves; the photo box stretches to the name card's height). Left: the rounded pink →
-violet name card with particles: "Parth Kansara" in large bold white, the title over a thin divider, Singapore, the
-intro, the Ask my AI / Download PDF buttons followed by icon-only LinkedIn, e-mail and phone buttons (each with an
-aria-label and a hover/focus tooltip; the footer keeps the text versions), and the "Now" card in its own spot, never
-over the photo. Right: a black photo box with a soft pink → violet → blue glow; the portrait (background removed with
-macOS Vision subject lift) is scaled to the box's height, so his head sits near the top and he stands on the box's
-bottom edge. Files: `frontend/src/assets/parth-portrait.png`, a transparent PNG, plus a ~33 KB WebP that browsers load
-first; the original photo is not in git. On phones (under 640 px) only the name card shows; tablets stack the card
-over a 440 px photo box. A head-and-shoulders crop (`parth.webp`) is the chat's avatar.
+**Hero:** one full-width rounded pink → violet gradient name card with particles. On the left: "Parth Kansara" in
+large bold white, the title over a thin divider, Singapore, the intro, the Ask my AI / Download PDF buttons followed by
+icon-only LinkedIn, e-mail and phone buttons (each with an aria-label and a hover/focus tooltip; the footer keeps the
+text versions), and the "Now" card. On the right, a round profile picture: the portrait (background removed with
+macOS Vision subject lift) cropped to head and shoulders on a deep violet disc, with a thin white → pink → sky ring and a
+soft breathing glow. It is 300 px on wide screens and 270 px on laptops. On phones the card is full width with a 96 px
+avatar above the name. Files: `frontend/src/assets/parth-avatar.png`, a transparent PNG, plus a ~30 KB WebP that
+browsers load first; the original photo is not in git. A smaller crop (`parth.webp`) is the chat's avatar.
 
 **Contact:** LinkedIn, e-mail and phone come from the `## Contact` section of `resume.md` and are shown in the hero
 and footer. They are deliberately **not** indexed for the chatbot: contact questions ("How can I reach him?") are

@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { PDF_URL } from "../api";
 import { EducationCerts, OpenSourceCarousel } from "../components/Background";
 import Career from "../components/Career";
-import portraitPng from "../assets/parth-portrait.png";
-import portraitWebp from "../assets/parth-portrait.webp";
+import avatarPng from "../assets/parth-avatar.png";
+import avatarWebp from "../assets/parth-avatar.webp";
 import { ContactLinks } from "../components/Contact";
 import ParticleField from "../components/ParticleField";
 import Reveal from "../components/Reveal";
@@ -32,72 +32,71 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-16 px-4 py-8 sm:px-6 sm:py-12">
-      {/* hero: a black frame holding two boxes of exactly the same size (equal grid halves; the photo box stretches to
-          the name card's height). Left: the gradient name card. Right: a black photo box with its glow, the portrait
-          scaled to fill it and standing on its bottom edge. Phones show only the name card. Black in both themes. */}
-      <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#060509] p-3 text-white shadow-2xl shadow-black/50 ring-1 ring-white/10 sm:p-4">
-        <div aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-g-pink via-g-violet to-g-blue" />
-        <div className="relative grid gap-4 lg:grid-cols-2 lg:items-stretch">
-          {/* left: the gradient name card */}
-          <div data-hero="card" className="gradient-panel rounded-[1.6rem] px-5 py-8 sm:px-8 lg:px-7 lg:py-7">
-            <ParticleField />
-            <div className="relative space-y-4 lg:space-y-3.5">
-              <Reveal>
-                <h1 className="text-4xl font-extrabold tracking-tight drop-shadow-sm sm:text-5xl lg:text-[2.6rem] xl:text-5xl">Parth Kansara</h1>
-              </Reveal>
-              <Reveal delay={80}>
-                <p className="text-xl font-semibold text-white/95 sm:text-2xl lg:text-xl">{resume?.title ?? "Sr. AI Engineer / Team Lead"}</p>
-                <div className="mt-2.5 h-px w-48 bg-white/60" />
-              </Reveal>
-              <Reveal delay={160}>
-                <p className="flex items-center gap-1.5 text-sm text-white/85"><MapPin size={14} /> Singapore</p>
-              </Reveal>
-              <Reveal delay={220}>
-                <p className="max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-base lg:text-sm">
-                  11+ years from banking backends to GenAI: speech pipelines and a RAG chatbot used by 5K+ people.
-                </p>
-              </Reveal>
-              <Reveal delay={280} className="flex flex-wrap items-center gap-3">
-                <Link to="/chat" className="btn-light"><Bot size={16} /> Ask my AI</Link>
-                <a href={PDF_URL} className="btn-glass"><Download size={16} /> Download PDF</a>
-                <ContactLinks />
-              </Reveal>
-              {/* "Now" card: its own spot under the buttons, never over the portrait */}
-              <Reveal delay={340} className="max-w-xl rounded-2xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-md">
-                <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">Now</span>
-                  <span className="font-bold">Senior AI Engineer @ Accenture</span>
-                </p>
-                <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/85">
-                  <li>• Speech-to-text + LLM insights</li>
-                  <li>• RAG chatbot for 5K+ users</li>
-                  <li>• Team Lead for go-lives</li>
-                </ul>
-              </Reveal>
+      {/* hero: the full-width gradient name card. Text on the left; on the right, a round profile picture (cut-out
+          portrait on a deep violet disc) with a soft white/gradient ring and glow. Phones: a small avatar above the name. */}
+      <section
+        data-hero="card"
+        className="gradient-panel rounded-[2rem] px-6 py-9 text-white shadow-2xl shadow-g-violet/30 sm:px-10 sm:py-12 lg:px-12"
+      >
+        <ParticleField />
+        <div className="relative grid items-center gap-6 lg:grid-cols-[1fr_auto] lg:gap-12">
+          {/* avatar: first on phones (above the name), right column from lg up */}
+          <Reveal delay={120} className="lg:order-last">
+            <div data-hero="avatar" className="relative h-24 w-24 sm:h-32 sm:w-32 lg:h-[270px] lg:w-[270px] xl:h-[300px] xl:w-[300px]">
+              <span
+                aria-hidden
+                className="absolute -inset-3 rounded-full bg-gradient-to-tr from-white/40 via-pink-200/30 to-sky-200/40 blur-2xl motion-safe:animate-[glow-breathe_8s_ease-in-out_infinite] lg:-inset-6"
+              />
+              <div className="relative h-full w-full rounded-full bg-gradient-to-br from-white/90 via-pink-200/70 to-sky-200/80 p-[3px] shadow-[0_20px_50px_-10px_rgb(30_10_60/0.6)] lg:p-1">
+                <div className="h-full w-full overflow-hidden rounded-full bg-[radial-gradient(circle_at_50%_30%,#3b1d6e_0%,#1a0f33_60%,#0e0820_100%)]">
+                  <picture>
+                    <source srcSet={avatarWebp} type="image/webp" />
+                    <img
+                      src={avatarPng}
+                      alt="Parth Kansara"
+                      width={640}
+                      height={640}
+                      fetchPriority="high"
+                      className="block h-full w-full object-cover"
+                    />
+                  </picture>
+                </div>
+              </div>
             </div>
-          </div>
+          </Reveal>
 
-          {/* right: photo box, same size as the card; portrait fills its height (head near the top), feet on the bottom edge */}
-          <div
-            data-hero="photo"
-            className="relative hidden overflow-hidden rounded-[1.6rem] bg-[#0b0912] ring-1 ring-white/10 sm:block sm:h-[440px] lg:h-auto"
-          >
-            <div
-              aria-hidden
-              className="absolute -bottom-[20%] left-1/2 h-[90%] w-[95%] -translate-x-1/2 rounded-full bg-gradient-to-tr from-g-pink/50 via-g-violet/45 to-g-blue/50 blur-[80px] motion-safe:animate-[glow-breathe_9s_ease-in-out_infinite]"
-            />
-            <Reveal delay={150} className="absolute inset-x-0 bottom-0 top-[5%]">
-              <picture>
-                <source srcSet={portraitWebp} type="image/webp" />
-                <img
-                  src={portraitPng}
-                  alt="Parth Kansara"
-                  width={640}
-                  height={635}
-                  fetchPriority="high"
-                  className="mx-auto block h-full w-auto max-w-full object-contain object-bottom drop-shadow-[0_0_50px_rgb(168_85_247/0.35)]"
-                />
-              </picture>
+          <div className="space-y-4 lg:space-y-4">
+            <Reveal>
+              <h1 className="text-4xl font-extrabold tracking-tight drop-shadow-sm sm:text-5xl xl:text-6xl">Parth Kansara</h1>
+            </Reveal>
+            <Reveal delay={80}>
+              <p className="text-xl font-semibold text-white/95 sm:text-2xl">{resume?.title ?? "Sr. AI Engineer / Team Lead"}</p>
+              <div className="mt-3 h-px w-48 bg-white/60" />
+            </Reveal>
+            <Reveal delay={160}>
+              <p className="flex items-center gap-1.5 text-sm text-white/85"><MapPin size={14} /> Singapore</p>
+            </Reveal>
+            <Reveal delay={220}>
+              <p className="max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-base">
+                11+ years from banking backends to GenAI: speech pipelines and a RAG chatbot used by 5K+ people.
+              </p>
+            </Reveal>
+            <Reveal delay={280} className="flex flex-wrap items-center gap-3">
+              <Link to="/chat" className="btn-light"><Bot size={16} /> Ask my AI</Link>
+              <a href={PDF_URL} className="btn-glass"><Download size={16} /> Download PDF</a>
+              <ContactLinks />
+            </Reveal>
+            {/* "Now" card */}
+            <Reveal delay={340} className="max-w-xl rounded-2xl border border-white/25 bg-black/20 px-4 py-3 backdrop-blur-md">
+              <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">Now</span>
+                <span className="font-bold">Senior AI Engineer @ Accenture</span>
+              </p>
+              <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/85">
+                <li>• Speech-to-text + LLM insights</li>
+                <li>• RAG chatbot for 5K+ users</li>
+                <li>• Team Lead for go-lives</li>
+              </ul>
             </Reveal>
           </div>
         </div>
