@@ -1,8 +1,16 @@
-"""Renders data/resume.md to a styled PDF with reportlab (no native deps).
+"""Renders data/resume.md to a one-page, two-column A4 PDF with reportlab (no native deps).
 
-Look follows Parth's own resume: a left sidebar with a pink -> purple -> blue gradient carrying the name,
-title, summary, skills, education and certification; experience (with per-role projects), open source and
-highlights in the main column.
+Layout follows Parth's Solution Architect resume:
+- Header: round-cornered square photo top-left, name in large blue, title in blue-grey, contact details on the
+  right, a dotted rule below.
+- Two columns split by a dotted red vertical line. Left (~35%): Background (short summary + 2-column bullets),
+  Education, Functional and Industry experience side by side, Certifications, Skills (2-column bullets).
+  Right: Selected Experience, each role as "Title @ Company [Client]" with the dates right-aligned in red italic,
+  then hollow-circle sub-bullets with the key technologies in bold.
+- Section headings in dark red bold with a dotted underline; page number bottom right.
+
+Facts come from resume.md (roles, dates, bullets, skills, education, certification, contact). The short lists
+below (background points, functional / industry areas, client tags) are condensed from the same resume.
 """
 from __future__ import annotations
 
@@ -14,146 +22,241 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Frame, FrameBreak, HRFlowable, KeepTogether,
-                                NextPageTemplate, PageTemplate, Paragraph, Spacer, Table, TableStyle)
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (BaseDocTemplate, Flowable, Frame, FrameBreak, PageTemplate, Paragraph, Spacer, Table,
+                                TableStyle)
 
 from .resume_parser import parse_resume
 
 PAGE_W, PAGE_H = A4
-SIDEBAR_W = 64 * mm
-MARGIN = 10 * mm
+MARGIN_X = 13 * mm
+MARGIN_TOP = 11 * mm
+MARGIN_BOTTOM = 12 * mm
+HEADER_H = 31 * mm
+COL_GAP = 7 * mm
+CONTENT_W = PAGE_W - 2 * MARGIN_X
+LEFT_W = CONTENT_W * 0.35 - COL_GAP / 2
+RIGHT_W = CONTENT_W - LEFT_W - COL_GAP
+LEFT_X = MARGIN_X
+RIGHT_X = MARGIN_X + LEFT_W + COL_GAP
+COLS_TOP = PAGE_H - MARGIN_TOP - HEADER_H
 
-PINK = colors.HexColor("#ec4899")
-PURPLE = colors.HexColor("#a21caf")
-VIOLET = colors.HexColor("#7c3aed")
-BLUE = colors.HexColor("#3b82f6")
-HEADING = colors.HexColor("#4472c4")  # the blue section headings of the original resume
-INK = colors.HexColor("#111827")
+BLUE = colors.HexColor("#1f4e79")
+BLUE_GREY = colors.HexColor("#5b7083")
+RED = colors.HexColor("#9b1c1c")
+RED_LINE = colors.HexColor("#c0392b")
+INK = colors.HexColor("#1f2937")
 MUTED = colors.HexColor("#6b7280")
-WHITE = colors.white
+RULE = colors.HexColor("#9aa5b1")
+
+PHOTO = Path(__file__).resolve().parents[2] / "data" / "resume-photo.png"
+
+# Hollow-circle bullet glyph: Arial Unicode on macOS (where the PDF is built), DejaVu on Linux, else a plain "o".
+_BULLET_FONT, _BULLET = "Helvetica", "o"
+for _p in ("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+    if Path(_p).exists():
+        try:
+            pdfmetrics.registerFont(TTFont("BulletFont", _p))
+            _BULLET_FONT, _BULLET = "BulletFont", "\u25e6"
+            break
+        except Exception:  # noqa: BLE001
+            pass
 
 S = {
-    "side_name": ParagraphStyle("side_name", fontName="Helvetica-Bold", fontSize=20, leading=24, textColor=WHITE),
-    "side_title": ParagraphStyle("side_title", fontName="Helvetica", fontSize=11, leading=14, textColor=WHITE,
-                                 spaceBefore=4),
-    "side_h": ParagraphStyle("side_h", fontName="Helvetica-Bold", fontSize=9, leading=12, textColor=WHITE,
-                             spaceBefore=10, spaceAfter=3),
-    "side_body": ParagraphStyle("side_body", fontName="Helvetica", fontSize=8.2, leading=11.2, textColor=WHITE),
-    "h2": ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=14, leading=17, textColor=HEADING,
-                         spaceBefore=4, spaceAfter=4),
-    "company": ParagraphStyle("company", fontName="Helvetica-Bold", fontSize=10.5, leading=13, textColor=INK,
-                              spaceBefore=6),
-    "role": ParagraphStyle("role", fontName="Helvetica-Bold", fontSize=9.4, leading=12, textColor=VIOLET),
-    "meta": ParagraphStyle("meta", fontName="Helvetica-Oblique", fontSize=8, leading=10.5, textColor=MUTED, alignment=2),
-    "note": ParagraphStyle("note", fontName="Helvetica-Oblique", fontSize=8.2, leading=10.5, textColor=MUTED,
-                           spaceAfter=1),
-    "item": ParagraphStyle("item", fontName="Helvetica", fontSize=8.4, leading=11, textColor=INK, leftIndent=8,
-                           bulletIndent=0, spaceAfter=1.5),
+    "name": ParagraphStyle("name", fontName="Helvetica-Bold", fontSize=25, leading=29, textColor=BLUE),
+    "title": ParagraphStyle("title", fontName="Helvetica", fontSize=12, leading=15, textColor=BLUE_GREY),
+    "contact": ParagraphStyle("contact", fontName="Helvetica", fontSize=8.3, leading=11.5, textColor=INK, alignment=2),
+    "h": ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=10.2, leading=12.5, textColor=RED),
+    "body": ParagraphStyle("body", fontName="Helvetica", fontSize=8, leading=10.4, textColor=INK),
+    "small": ParagraphStyle("small", fontName="Helvetica", fontSize=7.8, leading=10, textColor=INK),
+    "muted": ParagraphStyle("muted", fontName="Helvetica-Oblique", fontSize=7.6, leading=9.8, textColor=MUTED),
+    "role": ParagraphStyle("role", fontName="Helvetica-Bold", fontSize=8.9, leading=11, textColor=INK),
+    "dates": ParagraphStyle("dates", fontName="Helvetica-Oblique", fontSize=8, leading=11, textColor=RED, alignment=2),
+    "item": ParagraphStyle("item", fontName="Helvetica", fontSize=8.2, leading=10.6, textColor=INK, leftIndent=9,
+                           bulletIndent=1, bulletFontName=_BULLET_FONT, bulletFontSize=8.8, spaceAfter=1.4),
+    "dot": ParagraphStyle("dot", fontName="Helvetica", fontSize=7.8, leading=10, textColor=INK, leftIndent=7,
+                          bulletIndent=0, bulletFontName="Helvetica", bulletFontSize=7.8),
 }
 
+BACKGROUND_POINTS = ["11+ years in software", "Generative AI & RAG", "LLM & speech AI", "Java / Spring Boot",
+                     "AWS & Azure cloud", "Team Lead, go-lives"]
+FUNCTIONAL = ["GenAI & RAG", "Microservices", "Cloud migration", "Solution design", "Team leadership"]
+INDUSTRY = ["Banking & finance", "Government", "Consulting", "Transport"]
+CLIENTS = {("Accenture", "Senior AI Engineer"): "Government, UBS",
+           ("Aurionpro", "Software Developer"): "via Integro Technology"}
 
-def _gradient_sidebar(canv, width: float) -> None:
+# Key technologies set in bold inside experience bullets (longest first so "Spring Boot" wins over "Spring").
+_TECH = sorted([
+    "Python", "Java", "Spring Boot", "Spring MVC", "Hibernate", "Whisper", "GPT-4o", "LangChain", "LangGraph",
+    "Azure Cloud", "Azure App Services", "Azure Blob Storage", "Azure", "AWS Lambda", "AWS API Gateway", "AWS",
+    "SNS", "SQS", "DynamoDB", "ReactJS", "Ant Design", "PostgreSQL", "Cassandra", "Gradle", "Maven", "JPA", "OPA",
+    "Camunda", "JUnit", "Mockito", "SonarQube", "JaCoCo", "Jenkins", "GitLab", "Nexus Repository", "RAG", "ReAct",
+    "RESTful", "SGD 500K", "5K+", r"JDK \d+(?:\.\d+)?",
+], key=len, reverse=True)
+_TECH_RE = re.compile(r"(?<![\w-])(" + "|".join(t if "\\" in t else re.escape(t) for t in _TECH) + r")(?!\w)")
+
+
+class DottedRule(Flowable):
+    """Dotted underline for section headings."""
+
+    def __init__(self, width: float, color=RED, space_after: float = 3.5):
+        super().__init__()
+        self.width, self.color, self.space_after = width, color, space_after
+
+    def wrap(self, *_):
+        return self.width, 1.5 + self.space_after
+
+    def draw(self):
+        c = self.canv
+        c.setStrokeColor(self.color)
+        c.setLineWidth(0.8)
+        c.setDash(0.8, 1.8)
+        c.line(0, self.space_after, self.width, self.space_after)
+
+
+def _heading(text: str, width: float, space_before: float = 7) -> list:
+    return [Spacer(1, space_before), Paragraph(escape(text), S["h"]), DottedRule(width)]
+
+
+def _bold_tech(text: str) -> str:
+    return _TECH_RE.sub(r"<b>\1</b>", escape(text))
+
+
+def _no_pad(t: Table, extra: list | None = None) -> Table:
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                           ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0),
+                           ("BOTTOMPADDING", (0, 0), (-1, -1), 0)] + (extra or [])))
+    return t
+
+
+def _dot(text: str) -> Paragraph:
+    return Paragraph(escape(text), S["dot"], bulletText="\u2022")
+
+
+def _two_col(items: list[str], width: float) -> Table:
+    half = (len(items) + 1) // 2
+    left, right = items[:half], items[half:] + [""] * (2 * half - len(items))
+    rows = [[_dot(a), _dot(b) if b else ""] for a, b in zip(left, right)]
+    return _no_pad(Table(rows, colWidths=[width / 2] * 2),
+                   [("RIGHTPADDING", (0, 0), (-1, -1), 2), ("TOPPADDING", (0, 0), (-1, -1), 0.6),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0.6)])
+
+
+def _left_column(data: dict) -> list:
+    w = LEFT_W
+    # first sentence of the summary ("Sr." / "Jr." are not sentence ends)
+    summary = re.split(r"(?<!Sr\.)(?<!Jr\.)(?<=\.)\s", data["summary"], maxsplit=1)[0]
+    story = _heading("Background", w, 0)
+    story += [Paragraph(escape(summary), S["body"]), Spacer(1, 3), _two_col(BACKGROUND_POINTS, w)]
+
+    story += _heading("Education", w)
+    for e in data["education"]:
+        degree, _, place = e["detail"].partition(", ")
+        story += [Paragraph(f"<b>{escape(degree)}</b>", S["small"]),
+                  Paragraph(escape(place) + (f" · {escape(e['period'])}" if e["period"] else ""), S["muted"])]
+
+    half = (w - 5) / 2
+    side = Table([[_heading("Functional", half, 0) + [_dot(x) for x in FUNCTIONAL],
+                   _heading("Industry", half, 0) + [_dot(x) for x in INDUSTRY]]],
+                 colWidths=[half + 5, half])
+    story += [Spacer(1, 7), _no_pad(side, [("RIGHTPADDING", (0, 0), (0, 0), 5)])]
+
+    story += _heading("Certifications", w)
+    story += [_dot(c) for c in data["certifications"]]
+
+    story += _heading("Skills", w)
+    story.append(_two_col([s for group in data["skills"].values() for s in group], w))
+
+    top = [p for p in data.get("open_source", []) if p.get("top")]
+    if top:
+        story += _heading("Top Open-Source Projects", w)
+        for p in top:
+            link = next((l["url"] for l in p["links"] if l["label"] == "GitHub"), "")
+            name = f'<link href="{escape(link)}" color="#1f4e79"><b>{escape(p["name"])}</b></link>' if link else \
+                f"<b>{escape(p['name'])}</b>"
+            desc = re.sub(r"\s*\([^)]*\)", "", p["description"]).split(". ")[0].rstrip(".")
+            story.append(Paragraph(f"{name}: {escape(desc)}.", S["dot"], bulletText="\u2022"))
+            story.append(Spacer(1, 1.5))
+    return story
+
+
+def _right_column(data: dict) -> list:
+    w = RIGHT_W
+    story = _heading("Selected Experience", w, 0)
+    def _dates(r: dict) -> str:
+        return f"{r['start']} – {r['end']}" if r.get("start") else r["period"]
+
+    # one date column wide enough for the longest range, so every date stays on one line, right-aligned
+    date_w = max(pdfmetrics.stringWidth(_dates(r), "Helvetica-Oblique", S["dates"].fontSize)
+                 for r in data["experience"]) + 3
+    for i, r in enumerate(data["experience"]):
+        client = CLIENTS.get((r["company"], r["role"]))
+        line = f"{escape(r['role'])} @ {escape(r['company'])}" + (f" [{escape(client)}]" if client else "")
+        dates = _dates(r)
+        plain = re.sub(r"<[^>]+>", "", line).replace("&amp;", "&")
+        size = S["role"].fontSize  # shrink the role line until it fits on one line beside the dates
+        while size > 7.6 and pdfmetrics.stringWidth(plain, "Helvetica-Bold", size) > w - date_w - 2:
+            size -= 0.1
+        role_style = ParagraphStyle("role_fit", parent=S["role"], fontSize=size, leading=11)
+        head = Table([[Paragraph(line, role_style), Paragraph(escape(dates), S["dates"])]],
+                     colWidths=[w - date_w, date_w])
+        story += [Spacer(1, 0 if i == 0 else 5.5),
+                  _no_pad(head, [("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5)])]
+        for b in r["bullets"]:
+            text = re.sub(r"^[^:]{2,60}:\s+", "", b)  # drop the "Label:" lead-in; the tech is bolded instead
+            story.append(Paragraph(_bold_tech(text), S["item"], bulletText=_BULLET))
+    return story
+
+
+def _draw_page(canv, doc, data: dict) -> None:
     canv.saveState()
-    p = canv.beginPath()
-    p.rect(0, 0, width, PAGE_H)
-    canv.clipPath(p, stroke=0, fill=0)
-    # bottom-left pink -> purple -> violet -> top blue, like the original resume panel
-    canv.linearGradient(0, 0, width * 0.6, PAGE_H, (PINK, PURPLE, VIOLET, BLUE), (0, 0.35, 0.65, 1), extend=True)
-    canv.restoreState()
+    top = PAGE_H - MARGIN_TOP
+    photo = 26 * mm
+    if PHOTO.exists():
+        canv.drawImage(str(PHOTO), MARGIN_X, top - photo, photo, photo, mask="auto")
+    x = MARGIN_X + photo + 5 * mm
+    name = Paragraph(escape(data["name"]), S["name"])
+    name.wrapOn(canv, 110 * mm, 40)
+    name.drawOn(canv, x, top - 13 * mm)
+    title = Paragraph(f"{escape(data['title'] or data['headline'])} · {escape(data['location'])}", S["title"])
+    title.wrapOn(canv, 110 * mm, 30)
+    title.drawOn(canv, x, top - 20 * mm)
 
+    lines = [f'<link href="{escape(c["href"])}" color="#1f4e79">{escape(c["value"])}</link>'
+             for c in data.get("contact", [])]
+    contact = Paragraph("<br/>".join(lines), S["contact"])
+    cw = 62 * mm
+    _, ch = contact.wrap(cw, 60)
+    contact.drawOn(canv, PAGE_W - MARGIN_X - cw, top - 4 * mm - ch)
 
-def _first_page(canv, doc) -> None:
-    _gradient_sidebar(canv, SIDEBAR_W)
+    canv.setStrokeColor(RULE)  # dotted rule under the header
+    canv.setLineWidth(0.9)
+    canv.setDash(1, 2)
+    rule_y = top - HEADER_H + 3 * mm
+    canv.line(MARGIN_X, rule_y, PAGE_W - MARGIN_X, rule_y)
 
+    canv.setStrokeColor(RED_LINE)  # dotted red line between the columns
+    canv.setDash(1, 2.2)
+    mid = LEFT_X + LEFT_W + COL_GAP / 2
+    canv.line(mid, COLS_TOP, mid, MARGIN_BOTTOM + 2 * mm)
 
-def _later_page(canv, doc) -> None:
-    _gradient_sidebar(canv, 4 * mm)
+    canv.setDash()
     canv.setFont("Helvetica", 7.5)
     canv.setFillColor(MUTED)
-    canv.drawRightString(PAGE_W - MARGIN, 7 * mm, f"Parth Kansara · {doc.page}")
-
-
-def _inline(text: str) -> str:
-    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escape(text))
-
-
-def _bullet(text: str, style: str = "item") -> Paragraph:
-    return Paragraph(text, S[style], bulletText="•")
+    canv.drawRightString(PAGE_W - MARGIN_X, MARGIN_BOTTOM - 5 * mm, str(doc.page))
+    canv.restoreState()
 
 
 def build_pdf(md_path: Path, pdf_path: Path) -> Path:
     data = parse_resume(md_path.read_text(encoding="utf-8"))
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
-
-    side = Frame(7 * mm, MARGIN, SIDEBAR_W - 14 * mm, PAGE_H - 2 * MARGIN, id="side", showBoundary=0)
-    main_x = SIDEBAR_W + 7 * mm
-    main = Frame(main_x, MARGIN, PAGE_W - main_x - MARGIN, PAGE_H - 2 * MARGIN, id="main")
-    later = Frame(4 * mm + MARGIN, MARGIN + 4 * mm, PAGE_W - 4 * mm - 2 * MARGIN, PAGE_H - 2 * MARGIN - 4 * mm,
-                  id="later")
-    doc = BaseDocTemplate(str(pdf_path), pagesize=A4, title=f"{data['name']} — Resume", author=data["name"],
-                          leftMargin=0, rightMargin=0, topMargin=0, bottomMargin=0)
-    doc.addPageTemplates([PageTemplate("first", [side, main], onPage=_first_page),
-                          PageTemplate("later", [later], onPage=_later_page)])
-
-    # ---- sidebar (page 1) ----
-    story: list = [
-        NextPageTemplate("later"),
-        Spacer(1, 6 * mm),
-        Paragraph(escape(data["name"]), S["side_name"]),
-        Paragraph(escape(data["title"]), S["side_title"]),
-        Spacer(1, 3),
-        HRFlowable(width="70%", thickness=0.8, color=WHITE, hAlign="LEFT", spaceBefore=4, spaceAfter=6),
-        Paragraph(_inline(data["summary"]), S["side_body"]),
-        Paragraph("SKILLS", S["side_h"]),
-    ]
-    for cat, items in data["skills"].items():
-        story.append(Paragraph(f"<b>{escape(cat)}:</b> {escape(', '.join(items))}", S["side_body"]))
-        story.append(Spacer(1, 2))
-    story.append(Paragraph("EDUCATION", S["side_h"]))
-    story += [_bullet(f"{escape(e['period'])}: {escape(e['detail'])}", "side_body") for e in data["education"]]
-    story.append(Paragraph("CERTIFICATIONS", S["side_h"]))
-    story += [_bullet(escape(c), "side_body") for c in data["certifications"]]
-    if data["contact"]:
-        story.append(Paragraph("CONTACT", S["side_h"]))
-        for c in data["contact"]:
-            value = escape(c["value"])
-            if c["href"]:
-                value = f'<link href="{escape(c["href"])}" color="white"><u>{value}</u></link>'
-            story.append(Paragraph(f"<b>{escape(c['label'])}:</b> {value}", S["side_body"]))
-            story.append(Spacer(1, 1.5))
-    story.append(FrameBreak())
-
-    # ---- main column ----
-    story.append(Paragraph("EXPERIENCE", S["h2"]))
-    last_company = None
-    for r in data["experience"]:
-        block = []
-        if r["company"] != last_company:
-            block.append(Paragraph(escape(r["company"]), S["company"]))
-            last_company = r["company"]
-        head = Table(
-            [[Paragraph(escape(r["role"]), S["role"]),
-              Paragraph(escape(f"{r['period']} · {r['location']}"), S["meta"])]],
-            colWidths=["52%", "48%"],
-        )
-        head.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                                  ("TOPPADDING", (0, 0), (-1, -1), 1), ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-                                  ("VALIGN", (0, 0), (-1, -1), "BOTTOM")]))
-        block.append(head)
-        if r["note"]:
-            block.append(Paragraph(escape(r["note"]), S["note"]))
-        for p in r["projects"]:
-            block.append(_bullet(f"<b>{escape(p['name'])}:</b> {escape(p['description'])}"))
-        story.append(KeepTogether(block))
-
-    story += [CondPageBreak(40 * mm), Spacer(1, 4), Paragraph("OPEN SOURCE", S["h2"])]
-    for p in data["open_source"]:
-        links = " · ".join(f'<link href="{escape(l["url"])}" color="#4472c4">{escape(l["label"])}</link>'
-                           for l in p["links"])
-        top = ' <font color="#c026d3">(top project)</font>' if p.get("top") else ""
-        story.append(_bullet(f"<b>{escape(p['name'])}</b>{top}<b>:</b> {escape(p['description'])}" + (f" {links}" if links else "")))
-
-    story += [Spacer(1, 4), Paragraph("HIGHLIGHTS", S["h2"])]
-    story += [_bullet(_inline(h)) for h in data["highlights"]]
-    doc.build(story)
+    col_h = COLS_TOP - MARGIN_BOTTOM - 1 * mm
+    pad = dict(leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
+    frames = [Frame(LEFT_X, MARGIN_BOTTOM, LEFT_W, col_h, id="left", **pad),
+              Frame(RIGHT_X, MARGIN_BOTTOM, RIGHT_W, col_h, id="right", **pad)]
+    doc = BaseDocTemplate(str(pdf_path), pagesize=A4, title=f"{data['name']} – Resume", author=data["name"],
+                          leftMargin=MARGIN_X, rightMargin=MARGIN_X, topMargin=MARGIN_TOP, bottomMargin=MARGIN_BOTTOM)
+    doc.addPageTemplates([PageTemplate(id="page", frames=frames, onPage=lambda c, d: _draw_page(c, d, data))])
+    doc.build(_left_column(data) + [FrameBreak()] + _right_column(data))
     return pdf_path

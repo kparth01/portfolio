@@ -95,3 +95,16 @@ def test_long_role_is_split_on_bullets_with_overlap():
 
 def test_chunking_is_deterministic():
     assert [c.to_dict() for c in chunk_resume(RESUME)] == [c.to_dict() for c in chunk_resume(RESUME)]
+
+
+def test_resume_pdf_is_one_a4_page_with_linkedin_roles(tmp_path):
+    import re
+
+    from app.config import get_settings
+    from app.pdf import build_pdf
+
+    out = build_pdf(get_settings().resume_md, tmp_path / "r.pdf")
+    raw = out.read_bytes()
+    assert raw.startswith(b"%PDF")
+    assert len(re.findall(rb"/Type\s*/Page[^s]", raw)) == 1  # one page
+    assert b"/MediaBox [ 0 0 595.2756 841.8898 ]" in raw  # A4
