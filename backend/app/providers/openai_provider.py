@@ -6,7 +6,7 @@ from typing import Sequence
 
 import numpy as np
 
-from .base import Message, ProviderError
+from .base import LLMReply, Message, ProviderError
 
 
 class _OpenAIBase:
@@ -36,14 +36,21 @@ class OpenAILLM(_OpenAIBase):
         self.model = model
         self.name = f"openai:{model}"
 
-    def complete(self, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400) -> str:
+    def chat(self, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400,
+             json_mode: bool = False) -> LLMReply:
+        extra = {"response_format": {"type": "json_object"}} if json_mode else {}
         try:
             resp = self.client.chat.completions.create(
-                model=self.model, messages=messages, temperature=temperature, max_tokens=max_tokens
+                model=self.model, messages=messages, temperature=temperature, max_tokens=max_tokens, **extra
             )
         except Exception as e:  # noqa: BLE001
             raise ProviderError(f"OpenAI chat failed: {e}") from e
-        return (resp.choices[0].message.content or "").strip()
+        usage = resp.usage
+        return LLMReply((resp.choices[0].message.content or "").strip(),
+                        getattr(usage, "prompt_tokens", 0) or 0, getattr(usage, "completion_tokens", 0) or 0)
+
+    def complete(self, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400) -> str:
+        return self.chat(messages, temperature, max_tokens).text
 
 
 class OpenAIVoice(_OpenAIBase):

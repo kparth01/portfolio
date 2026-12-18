@@ -10,7 +10,7 @@
 
 ## Summary
 
-Sr. AI Engineer and Team Lead based in Singapore with 11+ years of software engineering experience, growing from Java / Spring backend development in banking into Generative AI engineering. He has delivered impactful cloud and modernisation projects across Singapore's government and banking sectors, with banking clients including Standard Chartered, UOB and OCBC. At Accenture he builds speech-to-text and LLM pipelines (Whisper, GPT-4o, LangChain, LangGraph), a RAG chatbot used by 5K+ active users, and grounded semantic retrieval systems. Skilled in Python, Java, React and the AWS and Azure clouds, he is adept at building scalable systems, driving migrations from legacy architectures and leading teams through go-live.
+Sr. AI Engineer and Team Lead based in Singapore with 11+ years of software engineering experience, growing from Java / Spring backend development in banking into Generative AI engineering. He has delivered impactful cloud and modernisation projects across Singapore's government and banking sectors, with banking clients including Standard Chartered, UOB and OCBC. At Accenture he architected an end-to-end GenAI system for APAC that cuts 3 days of manual work to under 5 minutes, and led the team behind a ReAct-based RAG chatbot on Azure for 5K+ active users. Skilled in Python, Java, React and the AWS and Azure clouds, he is adept at building scalable systems, driving migrations from legacy architectures and leading teams through go-live.
 
 ## Experience
 
@@ -19,25 +19,20 @@ Sr. AI Engineer and Team Lead based in Singapore with 11+ years of software engi
 #### Senior AI Engineer
 _Oct 2024 – Present · Singapore (On-site) · Full-time_
 
-> **RAG chatbot and speech analytics:** Delivered a ReAct-based RAG chatbot on Azure used by 5K+ active users, and a Whisper + GPT-4o pipeline that turns multilingual call-center audio into customer insights.
+> **GenAI delivery:** Architected and delivered an end-to-end GenAI system for APAC that cuts 3 days of manual work to under 5 minutes. Separately, led the team behind a RAG chatbot for 5K+ active users that improved business efficiency by 30%.
 
 Clients include a government agency and UBS Bank.
 
-- **APAC GenAI speech analytics:** With a team of 4 developers, architected and delivered an end-to-end GenAI system for APAC that processes audio files, converts them to text and generates analytics.
-- **Customer insight extraction:** LLM-driven workflows and prompt engineering that extract sentiment, customer intent, key insights and satisfaction metrics.
-- **RAG knowledge-base chatbot:** ReAct-based RAG chatbot on Azure Cloud used by 5K+ active users, answering questions on compliance, onboarding, technical topics and organisational processes.
-- **Grounded semantic retrieval:** Vector-database retrieval for contextual, grounded AI responses, with prompt optimisation to reduce hallucinations.
-- **DevOps automation:** Python pipelines that automate repetitive manual GitLab DevOps tasks and improve operational efficiency.
+- **APAC GenAI speech analytics:** Architected and delivered an end-to-end GenAI system for APAC with a team of 4 developers, turning call audio into text and analytics and cutting 3 days of manual work to under 5 minutes.
+- **RAG knowledge-base chatbot:** Led the team that architected and delivered a ReAct-based RAG chatbot on Azure for 5K+ active users, answering compliance, onboarding, technical and process questions and improving business efficiency by 30%.
+- **Grounded retrieval and guardrails:** Designed vector-database retrieval for grounded answers, with input and output guardrails that raised answer accuracy from 45% to 87%.
 
 #### App Development Specialist
 _Oct 2021 – Oct 2024 · Singapore · Full-time_
 
-> **Cloud notification platform:** Designed and led, from scratch, an AWS notification platform (Spring Boot, Lambda, SNS, SQS, DynamoDB) sending SMS, e-mail and push, managing a team of 3 developers (onsite) and achieving 40% faster notification delivery than the legacy system.
+> **Notification hub on AWS:** Managed a team of 3 developers (onsite) and delivered a notification hub on AWS with 40% faster notification delivery than the legacy system, alongside Azure app modernisation and go-live leadership.
 
 - **Notification hub on AWS:** Managed a team of 3 developers (onsite) and architected, designed and delivered a notification hub on AWS, with 40% faster notification delivery than the legacy system.
-- **Notification admin portal:** Built the notification module's Admin Portal from scratch in ReactJS (Ant Design).
-- **Legacy reporting modernisation:** Converted legacy code into Spring Boot reporting apps deployed on the AWS cloud.
-- **API gateway and network security:** Set up AWS API Gateway and network security to expose backend APIs for public and private use.
 - **Azure app modernisation:** Designed app-modernisation strategies with Spring Boot, migrated on-prem apps to Azure App Services, and moved SFTP server loads to Azure Blob Storage with auto-archiving.
 - **Go-live leadership:** Planned and supported go-live activities as Team Lead.
 
@@ -46,9 +41,10 @@ _Oct 2021 – Oct 2024 · Singapore · Full-time_
 #### Sr. Software Developer (Contract)
 _Jun 2020 – Oct 2021 · Singapore (On-site) · Full-time_
 
-> **Banking microservices:** Built backend microservices from scratch with Spring Boot, PostgreSQL and Cassandra, exposing OPA-secured APIs for the bank's mobile and web apps.
+> **Banking microservices:** Built backend microservices from scratch with Spring Boot, PostgreSQL and Cassandra, exposing OPA-secured APIs for the bank's mobile and web apps, plus a ReactJS Admin Portal for the new microservice frontend.
 
 - **Banking microservices:** Designed and developed backend microservices from scratch with Spring Boot (JDK 11) and Gradle, integrated with PostgreSQL and Cassandra through JPA.
+- **Admin portal:** Built the Admin Portal from scratch in ReactJS (Ant Design) for the new microservice frontend.
 - **Feedback service:** Built the feedback service with Spring Boot, Cassandra and Gradle.
 - **Secure REST APIs:** OPA-secured RESTful APIs for mobile and web apps covering PDF reports, Camunda workflow management, auditing and SMS, e-mail and in-app notifications.
 - **Quality engineering:** Unit and integration testing with JUnit and Mockito, SonarQube for code quality and JaCoCo for test coverage.
@@ -106,14 +102,16 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 
 - **Investment advisor:** Top project. Multi-agent investment advisor built with LangGraph (agentic-ai-investment-advisor-expert), with a human-like chat interface (demo uses hypothetical data). [GitHub](https://github.com/kparth01/agentic-ai-investment-advisor-expert) [Live demo](https://agentic-ai-investment-advisor-expert-production.up.railway.app/)
 - **Ollama Codex:** Top project. Free VS Code extension: a local agentic AI coding copilot that runs on Ollama models, with no cloud API. [GitHub](https://github.com/kparth01/agentic-ai-ollama-copilot) [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=kparth01.ollama-codex)
-- **Meeting summary assistant:** Top project. Agent (agentic-ai-meeting-summary-agent) that turns a meeting transcript into a summary, action items and sentiment analysis, served through a FastAPI web app and API. [GitHub](https://github.com/kparth01/agentic-ai-meeting-summary-agent)
-- **agentic-ai-reel-maker:** Agentic AI project for making short video reels.
+- **Meeting summary assistant:** Top project. Agent (agentic-ai-meeting-summary-agent) that turns a meeting transcript into a summary, action items and sentiment analysis, served through a FastAPI web app and API. [GitHub](https://github.com/kparth01/agentic-ai-meeting-summary-agent) [Live demo](https://agentic-ai-meeting-summary-agent-production.up.railway.app/)
+- **Job Scout 2:** Agent that takes a job role, researches the company, compares it with a candidate's resume, drafts an application and logs the result, built with LangGraph, the OpenAI API, MCP tools and Streamlit. [GitHub](https://github.com/kparth01/Job_Scout_2) [Live demo](https://jobscout2-production.up.railway.app/)
+- **Multi-agent A2A system:** Multi-agent system in which an orchestrator and three specialist agents (summarizer, file search, calculator) talk to each other over Google's A2A (Agent-to-Agent) protocol, each running as its own server. [GitHub](https://github.com/kparth01/agentic_ai_a2a)
+- **Travel AI agent system:** Multi-agent travel assistant built with OpenAI, where a router agent sends each travel query to a specialist flight, hotel, visa or budget agent. [GitHub](https://github.com/kparth01/agentic-ai-travel-agent-openai)
 
 ## Highlights
 
-- Built a RAG knowledge-base chatbot at Accenture used by 5K+ active users.
+- Led the team behind a RAG knowledge-base chatbot at Accenture for 5K+ active users, improving business efficiency by 30%.
 - Delivered automation of manual banking processes that contributed to more than SGD 500K in annual savings (Aurionpro / Integro Technology).
-- Designed and architected a cloud notification platform from scratch (SMS, e-mail, push) as Lead Backend Engineer at Accenture.
-- Built a multilingual call-center speech-to-text and LLM insights pipeline with Whisper and GPT-4o at Accenture.
+- Managed a team of 3 developers (onsite) to deliver a notification hub on AWS with 40% faster notification delivery than the legacy system at Accenture.
+- Architected an end-to-end GenAI system for APAC at Accenture that cuts 3 days of manual work to under 5 minutes, and added guardrails that raised chatbot answer accuracy from 45% to 87%.
 - Led go-live activities as Team Lead and drove migrations of legacy and on-prem applications to AWS and Azure.
 - Career progression from Jr. Software Developer in Mumbai to Sr. AI Engineer / Team Lead in Singapore across 11+ years.

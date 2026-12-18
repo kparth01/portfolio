@@ -42,6 +42,9 @@ def _chat_payload(result, session_id: str) -> dict:
         "grounded": result.grounded,
         "sources": result.sources,
         "blocked": result.blocked,
+        "intent": result.intent,
+        "steps": result.steps,
+        "usage": result.usage,
         "session_id": session_id,
     }
 

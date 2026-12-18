@@ -33,7 +33,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     sessionStorage.setItem("chat_session", r.session_id);
     setMessages((m) => [
       ...m,
-      { id: uid(), role: "assistant", content: r.answer, grounded: r.grounded, sources: r.sources, blocked: r.blocked, viaVoice },
+      { id: uid(), role: "assistant", content: r.answer, grounded: r.grounded, sources: r.sources, blocked: r.blocked, viaVoice,
+        intent: r.intent, steps: r.steps, usage: r.usage },
     ]);
   };
 

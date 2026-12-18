@@ -8,7 +8,7 @@ from typing import Sequence
 
 import numpy as np
 
-from .base import Message, ProviderError
+from .base import LLMReply, Message, ProviderError
 
 
 class _GeminiBase:
@@ -39,6 +39,10 @@ class GeminiLLM(_GeminiBase):
         self.name = f"gemini:{model}"
 
     def complete(self, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400) -> str:
+        return self.chat(messages, temperature, max_tokens).text
+
+    def chat(self, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400,
+             json_mode: bool = False) -> LLMReply:
         from google.genai import types
 
         system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
@@ -55,11 +59,14 @@ class GeminiLLM(_GeminiBase):
                     system_instruction=system or None,
                     temperature=temperature,
                     max_output_tokens=max_tokens,
+                    response_mime_type="application/json" if json_mode else None,
                 ),
             )
         except Exception as e:  # noqa: BLE001
             raise ProviderError(f"Gemini chat failed: {e}") from e
-        return (resp.text or "").strip()
+        meta = getattr(resp, "usage_metadata", None)
+        return LLMReply((resp.text or "").strip(), getattr(meta, "prompt_token_count", 0) or 0,
+                        getattr(meta, "candidates_token_count", 0) or 0)
 
 
 class GeminiVoice(_GeminiBase):

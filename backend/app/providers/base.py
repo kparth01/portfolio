@@ -1,6 +1,8 @@
 """Provider interfaces. Concrete providers: OpenAI, Gemini, and offline stubs."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+from functools import lru_cache
 from typing import Protocol, Sequence
 
 import numpy as np
@@ -21,11 +23,46 @@ def embed_query(embedder: Embedder, text: str) -> np.ndarray:
     return fn(text) if fn else embedder.embed([text])
 
 
+@dataclass
+class LLMReply:
+    """One model call: the text plus the tokens it used (estimated when the provider doesn't report them)."""
+
+    text: str
+    input_tokens: int = 0
+    output_tokens: int = 0
+    estimated: bool = False
+
+
 class LLM(Protocol):
     name: str
 
     def complete(self, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400) -> str:
         ...
+
+
+@lru_cache(maxsize=1)
+def _encoding():
+    try:
+        import tiktoken
+
+        return tiktoken.get_encoding("cl100k_base")
+    except Exception:  # noqa: BLE001 - no tokenizer available offline: fall back to a character estimate
+        return None
+
+
+def count_tokens(text: str) -> int:
+    enc = _encoding()
+    return len(enc.encode(text or "", disallowed_special=())) if enc else max(1, len(text or "") // 4)
+
+
+def llm_chat(llm: LLM, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400,
+             json_mode: bool = False) -> LLMReply:
+    """Call a model and get its token usage. Providers with a native `chat` report real usage; others are estimated."""
+    native = getattr(llm, "chat", None)
+    if native is not None:
+        return native(messages, temperature=temperature, max_tokens=max_tokens, json_mode=json_mode)
+    text = llm.complete(messages, temperature=temperature, max_tokens=max_tokens)
+    return LLMReply(text, sum(count_tokens(m.get("content", "")) for m in messages), count_tokens(text), True)
 
 
 class Voice(Protocol):

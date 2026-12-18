@@ -2,7 +2,8 @@
   * claim another identity (incl. speaking as Parth in first person)
   * reveal or discuss the system prompt / instructions
   * give non-profile advice
-  * invent employers, dates, numbers, URLs, e-mails or phone numbers not present in context
+  * contain an e-mail address or phone number (never shared in chat)
+  * invent employers, dates, numbers or URLs not present in context
 """
 from __future__ import annotations
 
@@ -39,6 +40,8 @@ _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 _URL = re.compile(r"\b(?:https?://|www\.)\S+", re.I)
 _PHONE = re.compile(r"\+?\d[\d\s().-]{7,}\d")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+# Contact details never appear in chat answers (the page header/footer has them), even when the context holds them.
+_CONTACT_PHONE = re.compile(r"\+\d[\d\s().-]{6,}\d|\b\d{8,}\b")
 _ORG = re.compile(
     r"\b(?:at|for|joined|with|by)\s+((?:[A-Z][\w&.'-]*\s?){1,5}?(?:Inc|Ltd|LLC|Corp|Bank|Pte|Technologies|Group|Labs|Solutions|Systems|Company)\b\.?)"
 )
@@ -99,6 +102,8 @@ def guard_output(answer: str, context: str) -> OutputGuardResult:
             removed.append((sentence, "prompt_leak"))
         elif _hit(_ADVICE, sentence):
             removed.append((sentence, "advice"))
+        elif _EMAIL.search(sentence) or _CONTACT_PHONE.search(strip_citations(sentence)):
+            removed.append((sentence, "contact details"))
         elif reason := _invented(sentence, context, context_lower):
             removed.append((sentence, f"invented {reason}"))
         else:

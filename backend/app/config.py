@@ -59,6 +59,7 @@ class Settings(BaseSettings):
 
     # Chat
     history_turns: int = 6
+    agent_max_steps: int = 3  # ReAct tool calls per question
     max_input_chars: int = 1000
 
     # Server

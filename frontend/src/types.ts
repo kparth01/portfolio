@@ -41,6 +41,8 @@ export interface Resume {
 }
 
 export interface Source {
+  /** citation number in the answer, e.g. 2 for [2] */
+  n?: number;
   id: string;
   section: string;
   role: string;
@@ -49,11 +51,34 @@ export interface Source {
   score: number;
 }
 
+/** One step the chat agent took for an answer: which model ran and the tokens it used. */
+export interface AgentStep {
+  step: string;
+  model: string;
+  input_tokens: number;
+  output_tokens: number;
+  ms: number;
+  detail: string;
+  estimated: boolean;
+}
+
+export interface Usage {
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  model_calls: number;
+  ms: number;
+  estimated: boolean;
+}
+
 export interface ChatResponse {
   answer: string;
   grounded: boolean;
   sources: Source[];
   blocked: boolean;
+  intent?: string;
+  steps?: AgentStep[];
+  usage?: Usage;
   session_id: string;
   transcript?: string;
   audio?: string | null;
@@ -68,4 +93,7 @@ export interface ChatMessage {
   sources?: Source[];
   blocked?: boolean;
   viaVoice?: boolean;
+  intent?: string;
+  steps?: AgentStep[];
+  usage?: Usage;
 }

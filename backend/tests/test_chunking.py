@@ -33,11 +33,20 @@ def test_parser_reads_projects_notes_and_new_sections():
     assert data["certifications"] == ["AWS Certified Cloud Practitioner"]
     oss = {p["name"]: p for p in data["open_source"]}
     names = [p["name"] for p in data["open_source"]]
-    # the three top projects come first, in Parth's order; reel-maker follows
-    assert names == ["Investment advisor", "Ollama Codex", "Meeting summary assistant", "agentic-ai-reel-maker"]
-    assert [oss[n]["top"] for n in names] == [True, True, True, False]
+    # the three top projects come first, in Parth's order; the other GitHub projects follow (reel-maker removed)
+    assert names == ["Investment advisor", "Ollama Codex", "Meeting summary assistant", "Job Scout 2",
+                     "Multi-agent A2A system", "Travel AI agent system"]
+    assert [oss[n]["top"] for n in names] == [True, True, True, False, False, False]
     assert not any(oss[n]["description"].lower().startswith("top project") for n in names)
-    assert oss["agentic-ai-reel-maker"]["links"] == []
+    assert oss["Meeting summary assistant"]["links"][1] == {
+        "label": "Live demo", "url": "https://agentic-ai-meeting-summary-agent-production.up.railway.app/"}
+    assert oss["Job Scout 2"]["links"] == [
+        {"label": "GitHub", "url": "https://github.com/kparth01/Job_Scout_2"},
+        {"label": "Live demo", "url": "https://jobscout2-production.up.railway.app/"},
+    ]
+    assert oss["Multi-agent A2A system"]["links"] == [{"label": "GitHub", "url": "https://github.com/kparth01/agentic_ai_a2a"}]
+    assert oss["Travel AI agent system"]["links"] == [
+        {"label": "GitHub", "url": "https://github.com/kparth01/agentic-ai-travel-agent-openai"}]
     assert [l["label"] for l in oss["Investment advisor"]["links"]] == ["GitHub", "Live demo"]
     assert oss["Ollama Codex"]["links"] == [
         {"label": "GitHub", "url": "https://github.com/kparth01/agentic-ai-ollama-copilot"},
@@ -46,7 +55,7 @@ def test_parser_reads_projects_notes_and_new_sections():
     assert "[" not in oss["Meeting summary assistant"]["description"]
     # one featured delivery/impact line per role for the site
     assert all(r["featured"] and r["featured"]["name"] and r["featured"]["description"] for r in data["experience"])
-    assert data["experience"][0]["featured"]["name"] == "RAG chatbot and speech analytics"
+    assert data["experience"][0]["featured"]["name"] == "GenAI delivery"
 
 
 def test_contact_parsed_but_not_indexed_for_chat():
@@ -57,7 +66,7 @@ def test_contact_parsed_but_not_indexed_for_chat():
     assert c["Phone"]["value"] == "+65-86481539" and c["Phone"]["href"] == "tel:+6586481539"
     text = " ".join(ch.text for ch in chunk_resume(RESUME))
     assert "kparth01@" not in text and "86481539" not in text and "linkedin" not in text.lower()
-    assert "Key delivery / impact: RAG chatbot and speech analytics" in text
+    assert "Key delivery / impact: GenAI delivery" in text
 
 
 def test_masterclass_is_excluded():
@@ -72,7 +81,7 @@ def test_chunks_carry_section_role_and_period_metadata():
     exp = [c for c in chunks if c.section == "Experience"]
     assert all(c.company and c.role and c.period for c in exp)
     sai = next(c for c in exp if c.role == "Senior AI Engineer")
-    assert "Whisper" in sai.text and "Oct 2024" in sai.text and sai.text.startswith("Section: Experience")
+    assert "3 days of manual work" in sai.text and "Oct 2024" in sai.text and sai.text.startswith("Section: Experience")
     assert "RAG knowledge-base chatbot:" in sai.text and "UBS Bank" in sai.text
 
 

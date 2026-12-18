@@ -1,18 +1,39 @@
-"""Chat pipeline orchestrator: guard -> retrieve -> generate -> ground -> output guard."""
+"""Chat agent as a LangGraph graph.
+
+    input guardrail (rules) ─┬─ blocked / contact ──────────────────────────────────────────────► END
+                             └─ intent classifier (LLM, JSON)
+                                  ├─ greeting / goodbye / capabilities ─► small talk (LLM) ─────► END
+                                  ├─ off_topic / abuse_injection ───────► refusal ──────────────► END
+                                  └─ profile ─► follow-up rewrite (LLM, only with history)
+                                                 └─► ReAct loop: think (LLM, JSON) ⇄ act (retrieval tools)
+                                                       └─► answer writer (LLM, cited) ─► fact-check (LLM judge +
+                                                           embedding similarity) ─► output guardrail ──────► END
+
+Every model call is recorded in a per-request Trace (step, model, input/output tokens, time): it is returned
+with the answer for the steps panel in the chat UI and written to the log.
+"""
 from __future__ import annotations
 
+import json
 import logging
 import re
+import time
 from dataclasses import dataclass, field
+from typing import Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
 
 from ..providers.base import LLM, Embedder, ProviderError
 from ..rag.retrieval import Retriever
 from ..rag.vectorstore import SearchHit
 from .generate import NOT_IN_PROFILE, format_context, generate_answer
-from .grounding import check_grounding
+from .grounding import check_grounding, strip_citations
 from .history import HistoryStore
 from .input_guard import CONTACT_REPLY, REFUSAL, check_input
 from .output_guard import guard_output
+from .prompts import (AGENT_PROMPT, ASSISTANT_INFO, CAPABILITIES, CLASSIFIER_PROMPT, INTENTS, REWRITE_PROMPT,
+                      SMALLTALK_PROMPT)
+from .trace import Trace, TracedEmbedder, TracedLLM
 
 log = logging.getLogger(__name__)
 
@@ -24,10 +45,15 @@ _NOT_IN_PROFILE_PARAPHRASE = re.compile(
     re.IGNORECASE,
 )
 
-
-# Only short follow-ups that point back at the last topic ("tell me more", "what about that?") borrow the previous
-# question for retrieval; a new question ("ok what is he currently working on") must not drag the old topic in.
+# Fallback (no model / bad model output) for resolving follow-ups: only short messages that point back at the last
+# topic ("tell me more", "what about that?") borrow the previous question; a new question must not drag the old one in.
 _REFERENTIAL = re.compile(r"\b(it|that|this|those|these|there|them|more|else|same|which|why|how so|and)\b", re.IGNORECASE)
+_GOODBYE = re.compile(r"^\s*(ok(ay)?[, ]+)?(thanks?( you)?[,! ]*)?(bye|goodbye|good\s*bye|see\s+(you|ya)|cya|"
+                      r"that'?s\s+all|take\s+care|have\s+a\s+(good|nice|great)\s+(day|one|evening))\b", re.IGNORECASE)
+_CAPABILITIES = re.compile(r"\b(what\s+can\s+(you|i)\s+(do|help|ask)|who\s+are\s+you|what\s+are\s+you|"
+                           r"how\s+does\s+this\s+(work|chat)|what\s+do\s+you\s+do|help\s+me\s+with\s+what)\b", re.IGNORECASE)
+_HARD_BLOCK = {"empty", "too_long", "injection", "abuse", "pii"}
+_ROLE_ALIASES = {"scb": "standard chartered", "msi": "msi global", "integro": "aurionpro"}
 
 
 def is_referential_follow_up(message: str) -> bool:
@@ -38,9 +64,28 @@ def is_not_in_profile(answer: str) -> bool:
     return bool(_NOT_IN_PROFILE_PARAPHRASE.search(answer))
 
 
+def rule_intent(message: str, category: str | None = None) -> str:
+    """Deterministic intent, used when no model is available or the classifier's output is unusable."""
+    category = category or check_input(message).category
+    if category in _HARD_BLOCK:
+        return "abuse_injection"
+    if _GOODBYE.search(message):
+        return "goodbye"
+    if _CAPABILITIES.search(message):
+        return "capabilities"
+    if category == "greeting":
+        return "greeting"
+    if category == "off_topic":
+        return "off_topic"
+    return "profile"
+
+
 GREETING_REPLY = (
     "Hi! I'm Parth Kansara's profile assistant. Ask me about his experience, skills, projects or career."
 )
+GOODBYE_REPLY = "Thanks for stopping by! Come back any time with questions about Parth's career."
+CAPABILITIES_REPLY = f"I'm the AI assistant on Parth Kansara's portfolio. {CAPABILITIES}"
+SMALLTALK_FALLBACK = {"greeting": GREETING_REPLY, "goodbye": GOODBYE_REPLY, "capabilities": CAPABILITIES_REPLY}
 ERROR_REPLY = "Sorry, I couldn't answer that right now. Please try again in a moment."
 
 
@@ -51,11 +96,36 @@ class ChatResult:
     sources: list[dict] = field(default_factory=list)
     blocked: bool = False
     block_reason: str = ""
+    intent: str = ""
+    steps: list[dict] = field(default_factory=list)
+    usage: dict = field(default_factory=dict)
 
 
-def _sources(hits: list[SearchHit]) -> list[dict]:
+class ChatState(TypedDict, total=False):
+    message: str
+    session_id: str
+    history: list[dict]
+    trace: Trace
+    rule_category: str
+    intent: str
+    question: str
+    hits: list[SearchHit]
+    calls: list[tuple[str, str]]
+    scratchpad: list[str]
+    next_action: dict
+    draft: str
+    result: ChatResult
+
+
+_CITED = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+
+
+def _sources(hits: list[SearchHit], answer: str | None = None) -> list[dict]:
+    """The excerpts the answer cites, keeping their citation number `n` (all excerpts if nothing is cited)."""
+    cited = {int(n) for group in _CITED.findall(answer or "") for n in re.split(r"\s*,\s*", group)}
     return [
         {
+            "n": i,
             "id": h.chunk["id"],
             "section": h.chunk["section"],
             "role": h.chunk.get("role", ""),
@@ -63,13 +133,34 @@ def _sources(hits: list[SearchHit]) -> list[dict]:
             "period": h.chunk.get("period", ""),
             "score": round(h.score, 3),
         }
-        for h in hits
+        for i, h in enumerate(hits, start=1)
+        if not cited or i in cited
     ]
 
 
+def _json(text: str) -> dict:
+    """Parse a JSON object from a model reply (tolerates code fences or text around it)."""
+    m = re.search(r"\{.*\}", text or "", re.DOTALL)
+    if not m:
+        return {}
+    try:
+        data = json.loads(m.group(0))
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _conversation(history: list[dict], turns: int = 2, limit: int = 300) -> str:
+    msgs = [m for m in history if m.get("role") in ("user", "assistant")][-2 * turns:]
+    return "\n".join(f"{m['role'].upper()}: {strip_citations(m['content'])[:limit]}" for m in msgs) or "(none)"
+
+
 class ChatPipeline:
+    MAX_CONTEXT_CHUNKS = 8
+
     def __init__(self, retriever: Retriever, llm: LLM, embedder: Embedder, history: HistoryStore,
-                 min_claim_similarity: float = 0.25, min_supported_ratio: float = 0.5, max_input_chars: int = 1000):
+                 min_claim_similarity: float = 0.25, min_supported_ratio: float = 0.5, max_input_chars: int = 1000,
+                 max_agent_steps: int = 3):
         self.retriever = retriever
         self.llm = llm
         self.embedder = embedder
@@ -77,46 +168,230 @@ class ChatPipeline:
         self.min_claim_similarity = min_claim_similarity
         self.min_supported_ratio = min_supported_ratio
         self.max_input_chars = max_input_chars
+        self.max_agent_steps = max_agent_steps
+        self.graph = self._build_graph()
+
+    # ------------------------------------------------------------------ graph
+    def _build_graph(self):
+        g = StateGraph(ChatState)
+        for name, fn in [("guard", self._guard), ("classify", self._classify), ("smalltalk", self._smalltalk),
+                         ("refuse", self._refuse), ("rewrite", self._rewrite), ("think", self._think),
+                         ("act", self._act), ("answer", self._answer), ("verify", self._verify)]:
+            g.add_node(name, fn)
+        done = lambda nxt: (lambda st: END if st.get("result") else nxt)  # noqa: E731
+        g.add_edge(START, "guard")
+        g.add_conditional_edges("guard", done("classify"), ["classify", END])
+        g.add_conditional_edges("classify", self._route_intent, ["smalltalk", "refuse", "rewrite"])
+        g.add_edge("smalltalk", END)
+        g.add_edge("refuse", END)
+        g.add_edge("rewrite", "think")
+        g.add_conditional_edges("think", lambda st: "answer" if st["next_action"]["action"] == "finish" else "act",
+                                ["act", "answer"])
+        g.add_edge("act", "think")
+        g.add_conditional_edges("answer", done("verify"), ["verify", END])
+        g.add_edge("verify", END)
+        return g.compile()
 
     def run(self, message: str, session_id: str = "default") -> ChatResult:
-        # 1. input guardrail (history never bypasses this)
-        guard = check_input(message, self.max_input_chars)
-        if not guard.allowed:
-            return ChatResult(REFUSAL, grounded=False, blocked=True, block_reason=guard.category)
-        if guard.category == "greeting":
-            return ChatResult(GREETING_REPLY, grounded=True)
-        if guard.category == "contact":
-            return ChatResult(CONTACT_REPLY, grounded=False, blocked=True, block_reason="contact")
-
-        history = self.history.get(session_id)
+        trace = Trace()
+        state: ChatState = {"message": message, "session_id": session_id, "trace": trace,
+                            "history": self.history.get(session_id), "hits": [], "calls": [], "scratchpad": []}
         try:
-            # 2. retrieve; for short follow-ups also try with the previous user question
-            hits = self.retriever.retrieve(message)
-            if not hits and history and is_referential_follow_up(message):
-                prev_user = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
-                if prev_user:
-                    hits = self.retriever.retrieve(f"{prev_user} {message}")
-            if not hits:
-                log.info("no chunk above threshold for: %r", message)
-                self.history.add_turn(session_id, message, NOT_IN_PROFILE)
-                return ChatResult(NOT_IN_PROFILE, grounded=False)
-
-            # 3. generate
-            draft = generate_answer(self.llm, message, hits, history)
-            if is_not_in_profile(draft):
-                self.history.add_turn(session_id, message, NOT_IN_PROFILE)
-                return ChatResult(NOT_IN_PROFILE, grounded=False)
-
-            # 4. grounding check
-            grounded = check_grounding(draft, hits, self.llm, self.embedder,
-                                       self.min_claim_similarity, self.min_supported_ratio)
-
-            # 5. output guardrail
-            out = guard_output(grounded.answer, format_context(hits))
+            out = self.graph.invoke(state, {"recursion_limit": 40})
+            result: ChatResult = out["result"]
         except ProviderError as e:
             log.error("provider error: %s", e)
-            return ChatResult(ERROR_REPLY, grounded=False)
+            result = ChatResult(ERROR_REPLY, grounded=False, intent="error")
+        result.steps, result.usage = trace.as_list(), trace.usage()
+        trace.log(session_id, result.intent)
+        if result.intent in ("profile", "greeting", "goodbye", "capabilities"):
+            self.history.add_turn(session_id, message, result.answer)
+        return result
 
-        is_grounded = grounded.grounded and out.text != NOT_IN_PROFILE
-        self.history.add_turn(session_id, message, out.text)
-        return ChatResult(out.text, grounded=is_grounded, sources=_sources(hits) if is_grounded else [])
+    # ------------------------------------------------------------------ nodes
+    def _guard(self, st: ChatState) -> dict:
+        t0 = time.perf_counter()
+        g = check_input(st["message"], self.max_input_chars)
+        ms = (time.perf_counter() - t0) * 1000
+        if not g.allowed and g.category in _HARD_BLOCK:
+            st["trace"].add("Input guardrail", "rules", ms=ms, detail=f"blocked: {g.category}")
+            return {"result": ChatResult(REFUSAL, grounded=False, blocked=True, block_reason=g.category,
+                                         intent="abuse_injection" if g.category != "empty" else "empty")}
+        if g.category == "contact":
+            st["trace"].add("Input guardrail", "rules", ms=ms, detail="contact question: page contact section")
+            return {"result": ChatResult(CONTACT_REPLY, grounded=False, blocked=True, block_reason="contact",
+                                         intent="contact")}
+        st["trace"].add("Input guardrail", "rules", ms=ms, detail="passed")
+        return {"rule_category": g.category}
+
+    def _classify(self, st: ChatState) -> dict:
+        llm = TracedLLM(self.llm, st["trace"], "Intent classifier")
+        user = f"CONVERSATION SO FAR:\n{_conversation(st['history'])}\n\nLATEST MESSAGE: {st['message']}"
+        try:
+            reply = llm.chat([{"role": "system", "content": CLASSIFIER_PROMPT}, {"role": "user", "content": user}],
+                             temperature=0.0, max_tokens=20, json_mode=True)
+            intent = str(_json(reply.text).get("intent", "")).strip().lower()
+        except ProviderError as e:
+            log.warning("classifier failed (%s): using rules", e)
+            intent = ""
+        if intent not in INTENTS:
+            intent = rule_intent(st["message"], st.get("rule_category"))
+            st["trace"].add("Intent fallback", "rules", detail=f"model output unusable: {intent}")
+        if st["trace"].steps[-1].step == "Intent classifier":
+            st["trace"].steps[-1].detail = intent
+        return {"intent": intent}
+
+    @staticmethod
+    def _route_intent(st: ChatState) -> str:
+        intent = st["intent"]
+        if intent in ("greeting", "goodbye", "capabilities"):
+            return "smalltalk"
+        return "rewrite" if intent == "profile" else "refuse"
+
+    def _smalltalk(self, st: ChatState) -> dict:
+        intent = st["intent"]
+        llm = TracedLLM(self.llm, st["trace"], f"Small talk ({intent})")
+        text = ""
+        try:
+            text = llm.chat([{"role": "system", "content": SMALLTALK_PROMPT},
+                             {"role": "user", "content": st["message"]}], temperature=0.4, max_tokens=90).text
+        except ProviderError as e:
+            log.warning("small talk failed (%s): using template", e)
+        guarded = guard_output(strip_citations(text), ASSISTANT_INFO + " " + CAPABILITIES) if text else None
+        if not guarded or guarded.removed or guarded.text == NOT_IN_PROFILE or len(guarded.text) > 400:
+            answer = SMALLTALK_FALLBACK[intent]
+            st["trace"].add("Output guardrail", "rules", detail="template reply")
+        else:
+            answer = guarded.text
+            st["trace"].add("Output guardrail", "rules", detail="passed")
+        return {"result": ChatResult(answer, grounded=False, intent=intent)}
+
+    def _refuse(self, st: ChatState) -> dict:
+        intent = st["intent"]
+        st["trace"].add("Refusal", "rules", detail=intent)
+        return {"result": ChatResult(REFUSAL, grounded=False, blocked=True, block_reason=intent, intent=intent)}
+
+    def _rewrite(self, st: ChatState) -> dict:
+        message, history = st["message"], st["history"]
+        if not history:
+            return {"question": message}
+        llm = TracedLLM(self.llm, st["trace"], "Follow-up rewrite")
+        user = f"CONVERSATION SO FAR:\n{_conversation(history)}\n\nLATEST MESSAGE: {message}"
+        question = ""
+        try:
+            reply = llm.chat([{"role": "system", "content": REWRITE_PROMPT}, {"role": "user", "content": user}],
+                             temperature=0.0, max_tokens=80, json_mode=True)
+            question = str(_json(reply.text).get("question", "")).strip()
+        except ProviderError as e:
+            log.warning("rewrite failed (%s): using heuristic", e)
+        # the rewrite must stay a plain profile question: anything the guard would stop falls back
+        if not question or len(question) > 400 or check_input(question).category in _HARD_BLOCK | {"contact"}:
+            prev = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+            question = f"{prev} {message}" if prev and is_referential_follow_up(message) else message
+        if st["trace"].steps and st["trace"].steps[-1].step == "Follow-up rewrite":
+            st["trace"].steps[-1].detail = question
+        return {"question": question}
+
+    def _think(self, st: ChatState) -> dict:
+        calls, question = st["calls"], st["question"]
+        n = len(calls) + 1
+        if len(calls) >= self.max_agent_steps:
+            return {"next_action": {"action": "finish", "input": ""}}
+        llm = TracedLLM(self.llm, st["trace"], f"ReAct step {n} · think")
+        pad = "\n\n".join(st["scratchpad"]) or "(empty: no tool called yet)"
+        user = f"QUESTION: {question}\n\nSCRATCHPAD:\n{pad}\n\nReply with your next step as JSON."
+        data: dict[str, Any] = {}
+        try:
+            reply = llm.chat([{"role": "system", "content": AGENT_PROMPT.format(max_steps=self.max_agent_steps)},
+                              {"role": "user", "content": user}], temperature=0.0, max_tokens=120, json_mode=True)
+            data = _json(reply.text)
+        except ProviderError as e:
+            log.warning("agent think failed (%s)", e)
+        action = str(data.get("action", "")).strip().lower().replace("()", "")
+        arg = str(data.get("input", "") or "").strip()
+        if action not in ("search_profile", "get_role", "get_timeline", "finish"):
+            action, arg = ("finish", "") if calls else ("search_profile", question)
+        if action == "search_profile" and not arg:
+            arg = question
+        if action == "get_role" and not arg:
+            action, arg = "search_profile", question
+        if action != "finish" and (action, arg.lower()) in calls:
+            action, arg = "finish", ""
+        if action == "finish" and not calls:  # rule 1: always look facts up first
+            action, arg = "search_profile", question
+        thought = str(data.get("thought", ""))[:100]
+        if st["trace"].steps and st["trace"].steps[-1].step.endswith("think"):
+            st["trace"].steps[-1].detail = f"{action}({arg!r})" + (f" · {thought}" if thought else "")
+        return {"next_action": {"action": action, "input": arg, "thought": thought}}
+
+    def _act(self, st: ChatState) -> dict:
+        action, arg = st["next_action"]["action"], st["next_action"]["input"]
+        n = len(st["calls"]) + 1
+        label = f"ReAct step {n} · {action}"
+        t0 = time.perf_counter()
+        if action == "search_profile":
+            embedder = TracedEmbedder(self.retriever.embedder, st["trace"], label)
+            found = Retriever(self.retriever.store, embedder, self.retriever.top_k,
+                              self.retriever.threshold).retrieve(arg)
+        else:
+            found = self._lookup(action, arg)
+            st["trace"].add(label, "index", ms=(time.perf_counter() - t0) * 1000)
+        if st["trace"].steps[-1].step == label:
+            st["trace"].steps[-1].detail = f"{arg or 'career timeline'} → {len(found)} excerpt(s)"
+        hits = list(st["hits"])
+        seen = {h.chunk["id"] for h in hits}
+        lines = []
+        for h in found:
+            if h.chunk["id"] in seen:
+                lines.append(f"[{h.chunk['id']}] (already retrieved)")
+                continue
+            seen.add(h.chunk["id"])
+            hits.append(h)
+            lines.append(f"[{h.chunk['id']}] {h.chunk['text'][:700]}")
+        obs = "\n".join(lines) or "No matching excerpts."
+        entry = (f"Step {n}\nThought: {st['next_action'].get('thought', '')}\nAction: {action}({arg!r})\n"
+                 f"Observation:\n{obs}")
+        return {"hits": hits, "calls": st["calls"] + [(action, arg.lower())], "scratchpad": st["scratchpad"] + [entry]}
+
+    def _lookup(self, action: str, arg: str) -> list[SearchHit]:
+        chunks = self.retriever.store.chunks
+        if action == "get_timeline":
+            return [SearchHit(c, 1.0) for c in chunks if c.get("section") == "Career Timeline"]
+        name = arg.lower().strip()
+        name = _ROLE_ALIASES.get(name, name)
+        out = []
+        for c in chunks:
+            if c.get("section") != "Experience":
+                continue
+            role, company = c.get("role", "").lower(), c.get("company", "").lower()
+            if name and (name in role or name in company or (role and role in name) or (company and company in name)):
+                out.append(SearchHit(c, 1.0))
+        return out
+
+    def _answer(self, st: ChatState) -> dict:
+        hits = st["hits"][: self.MAX_CONTEXT_CHUNKS]
+        if not hits:
+            log.info("no excerpts found for: %r", st["question"])
+            st["trace"].add("Answer writer", "rules", detail="no matching excerpts: not in profile")
+            return {"result": ChatResult(NOT_IN_PROFILE, grounded=False, intent="profile")}
+        llm = TracedLLM(self.llm, st["trace"], "Answer writer")
+        draft = generate_answer(llm, st["question"], hits, st["history"])
+        if is_not_in_profile(draft) or not draft.strip():
+            return {"result": ChatResult(NOT_IN_PROFILE, grounded=False, intent="profile")}
+        return {"draft": draft, "hits": hits}
+
+    def _verify(self, st: ChatState) -> dict:
+        hits, trace = st["hits"], st["trace"]
+        grounded = check_grounding(st["draft"], hits, TracedLLM(self.llm, trace, "Fact-check · LLM judge"),
+                                   TracedEmbedder(self.embedder, trace, "Fact-check · claim similarity"),
+                                   self.min_claim_similarity, self.min_supported_ratio)
+        kept = sum(c.supported for c in grounded.claims)
+        for s in trace.steps:
+            if s.step.startswith("Fact-check") and not s.detail.endswith("supported"):
+                s.detail = f"{kept}/{len(grounded.claims)} claims supported"
+        t0 = time.perf_counter()
+        out = guard_output(grounded.answer, format_context(hits))
+        trace.add("Output guardrail", "rules", ms=(time.perf_counter() - t0) * 1000,
+                  detail=f"removed {len(out.removed)} sentence(s)" if out.removed else "passed")
+        ok = grounded.grounded and out.text != NOT_IN_PROFILE
+        return {"result": ChatResult(out.text, grounded=ok, sources=_sources(hits, out.text) if ok else [], intent="profile")}

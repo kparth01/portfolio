@@ -85,7 +85,7 @@ FUNCTIONAL = ["GenAI & RAG", "Microservices", "Cloud migration", "Solution desig
 INDUSTRY = ["Banking & finance", "Government", "Consulting", "Transport"]
 # PDF-only line under the contact details (not in resume.md, so the site and chatbot don't show it)
 WORK_AUTH = "Singapore (Employment Pass), USA (B1/B2 Visa)"
-CLIENTS = {("Accenture", "Senior AI Engineer"): "Government, UBS",
+CLIENTS = {("Accenture", "Senior AI Engineer"): "Government, UBS Bank",
            ("Aurionpro", "Software Developer"): "via Integro Technology"}
 
 # Key technologies set in bold inside experience bullets (longest first so "Spring Boot" wins over "Spring").
@@ -94,7 +94,7 @@ _TECH = sorted([
     "Azure Cloud", "Azure App Services", "Azure Blob Storage", "Azure", "AWS Lambda", "AWS API Gateway", "AWS",
     "SNS", "SQS", "DynamoDB", "ReactJS", "Ant Design", "PostgreSQL", "Cassandra", "Gradle", "Maven", "JPA", "OPA",
     "Camunda", "JUnit", "Mockito", "SonarQube", "JaCoCo", "Jenkins", "GitLab", "Nexus Repository", "RAG", "ReAct",
-    "RESTful", "SGD 500K", "5K+", "40% faster", "team of 3 developers", "team of 4 developers", r"JDK \d+(?:\.\d+)?",
+    "RESTful", "SGD 500K", "5K+", "40% faster", "team of 3 developers", "3 days", "under 5 minutes", "30%", "45% to 87%", "team of 4 developers", r"JDK \d+(?:\.\d+)?",
 ], key=len, reverse=True)
 _TECH_RE = re.compile(r"(?<![\w-])(" + "|".join(t if "\\" in t else re.escape(t) for t in _TECH) + r")(?!\w)")
 
@@ -180,6 +180,14 @@ def _left_column(data: dict) -> list:
             desc = re.sub(r"\s*\([^)]*\)", "", p["description"]).split(". ")[0].rstrip(".")
             story.append(Paragraph(f"{name}: {escape(desc)}.", S["dot"], bulletText="\u2022"))
             story.append(Spacer(1, 1.5))
+    more = [p for p in data.get("open_source", []) if not p.get("top")]
+    if more:  # the rest by name, each linked to GitHub, so the PDF lists the same projects as the site
+        names = []
+        for p in more:
+            link = next((l["url"] for l in p["links"] if l["label"] == "GitHub"), "")
+            names.append(f'<link href="{escape(link)}" color="#1f4e79">{escape(p["name"])}</link>' if link
+                         else escape(p["name"]))
+        story.append(Paragraph(f"<b>More on GitHub:</b> {', '.join(names)}.", S["dot"], bulletText="\u2022"))
     return story
 
 

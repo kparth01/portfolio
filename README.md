@@ -9,16 +9,22 @@ Parth Kansara's portfolio, with an AI assistant that answers questions about his
 
 ## Features
 
-- **RAG chatbot with grounding:** answers are retrieved from `data/resume.md` (FAISS, cosine similarity), every
-  sentence cites its source, and each claim is fact-checked against the resume before it is shown.
+- **LangGraph ReAct agent:** a gpt-4o-mini classifier routes each message (greeting, goodbye, capabilities,
+  profile, off-topic, abuse/injection); profile questions go to a ReAct agent that looks facts up with retrieval
+  tools (search, role lookup, career timeline) over `data/resume.md` (FAISS), after vague follow-ups are rewritten.
+- **Grounded answers:** every sentence cites its source and each claim is fact-checked (LLM judge plus embedding
+  similarity) before it is shown.
+- **Agent steps panel:** under every answer, each step with its model and input/output tokens, plus the totals
+  (also written to the server log).
 - **Guardrails:** prompt-injection, persona-switch, system-prompt and off-topic requests are refused; invented
-  employers, numbers and contact details are stripped; contact questions point to the page's contact links.
+  employers and numbers are stripped, and phone numbers or e-mails never appear in chat (contact questions
+  point to the page's contact links).
 - **Voice:** ask by microphone and hear answers (OpenAI / Gemini speech in the cloud, the browser's speech engine
   locally).
 - **Dashboard:** gradient hero with a profile picture, stats, skills, a career timeline (recent roles highlighted),
   education and certifications, an open-source carousel, and a downloadable PDF resume.
 
-**Tech stack:** FastAPI · FAISS · OpenAI / Gemini / Ollama · React + Vite + TypeScript + Tailwind · ReportLab · Docker on Railway
+**Tech stack:** FastAPI · LangGraph · FAISS · OpenAI / Gemini / Ollama · React + Vite + TypeScript + Tailwind · ReportLab · Docker on Railway
 
 ## Run locally
 

@@ -7,6 +7,7 @@ without network access. Quality is obviously lower than a real model.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from typing import Sequence
 
@@ -73,9 +74,43 @@ class StubLLM:
 
     def complete(self, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400) -> str:
         user = messages[-1]["content"]
+        system = messages[0]["content"] if messages and messages[0]["role"] == "system" else ""
+        if "You are the supervisor agent" in system:
+            return self._classify(user)
+        if "You rewrite a visitor's latest message" in system:
+            return self._rewrite(user)
+        if "You are the research agent" in system:
+            return self._agent(user)
+        if "concierge" in system:
+            return ""  # small talk: the pipeline's template replies are used offline
         if "CLAIMS:" in user:
             return self._judge(user)
         return self._generate(user)
+
+    @staticmethod
+    def _latest(user: str) -> tuple[str, str]:
+        conv, _, latest = user.partition("LATEST MESSAGE:")
+        return conv, latest.strip()
+
+    def _classify(self, user: str) -> str:
+        from ..pipeline.chat import rule_intent
+
+        return json.dumps({"intent": rule_intent(self._latest(user)[1])})
+
+    def _rewrite(self, user: str) -> str:
+        from ..pipeline.chat import is_referential_follow_up
+
+        conv, latest = self._latest(user)
+        prev = [ln[5:].strip() for ln in conv.splitlines() if ln.startswith("USER:")]
+        q = f"{prev[-1]} {latest}" if prev and is_referential_follow_up(latest) else latest
+        return json.dumps({"question": q})
+
+    @staticmethod
+    def _agent(user: str) -> str:
+        question = user.split("QUESTION:", 1)[-1].split("SCRATCHPAD:", 1)[0].strip()
+        if "Action:" in user:
+            return json.dumps({"thought": "The excerpts are enough.", "action": "finish", "input": ""})
+        return json.dumps({"thought": "Search the resume.", "action": "search_profile", "input": question})
 
     def _judge(self, prompt: str) -> str:
         context = prompt.split("CONTEXT:", 1)[1].split("CLAIMS:", 1)[0]

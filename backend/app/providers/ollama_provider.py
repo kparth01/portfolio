@@ -10,7 +10,7 @@ from typing import Sequence
 import httpx
 import numpy as np
 
-from .base import Message, ProviderError
+from .base import LLMReply, Message, ProviderError
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +39,8 @@ class OllamaLLM:
         self.keep_alive = keep_alive
         self.name = f"ollama:{model}"
 
-    def complete(self, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400) -> str:
+    def chat(self, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400,
+             json_mode: bool = False) -> LLMReply:
         payload = {
             "model": self.model,
             "messages": messages,
@@ -47,12 +48,19 @@ class OllamaLLM:
             "keep_alive": self.keep_alive,
             "options": {"temperature": temperature, "num_predict": max_tokens, "num_ctx": 4096},
         }
+        if json_mode:
+            payload["format"] = "json"
         try:
             resp = httpx.post(f"{self.base_url}/api/chat", json=payload, timeout=self.timeout)
             resp.raise_for_status()
-            return (resp.json().get("message", {}).get("content") or "").strip()
+            data = resp.json()
         except Exception as e:  # noqa: BLE001
             raise ProviderError(f"Ollama chat failed: {e}") from e
+        return LLMReply((data.get("message", {}).get("content") or "").strip(),
+                        int(data.get("prompt_eval_count") or 0), int(data.get("eval_count") or 0))
+
+    def complete(self, messages: list[Message], temperature: float = 0.0, max_tokens: int = 400) -> str:
+        return self.chat(messages, temperature, max_tokens).text
 
     def warm_up(self) -> None:
         """Load the model into memory so the first user question isn't slow."""

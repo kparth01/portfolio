@@ -78,7 +78,7 @@ export default function Dashboard() {
             </Reveal>
             <Reveal delay={220}>
               <p className="max-w-xl text-[15px] leading-relaxed text-white/90 sm:text-base">
-                11+ years from banking backends to GenAI: speech pipelines and a RAG chatbot used by 5K+ people.
+                11+ years from banking backends to GenAI: an APAC GenAI system and a RAG chatbot used by 5K+ people.
               </p>
             </Reveal>
             <Reveal delay={280} className="flex flex-wrap items-center gap-3">
@@ -93,9 +93,9 @@ export default function Dashboard() {
                 <span className="font-bold">Senior AI Engineer @ Accenture</span>
               </p>
               <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/85">
-                <li>• Speech-to-text + LLM insights</li>
+                <li>• APAC GenAI: 3 days → under 5 min</li>
                 <li>• RAG chatbot for 5K+ users</li>
-                <li>• Team Lead for go-lives</li>
+                <li>• Guardrails: 45% → 87% accuracy</li>
               </ul>
             </Reveal>
           </div>

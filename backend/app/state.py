@@ -39,7 +39,7 @@ def build_services(settings: Settings) -> Services:
     retriever = Retriever(store, embedder, settings.top_k, threshold)
     pipeline = ChatPipeline(
         retriever, llm, embedder, HistoryStore(settings.history_turns),
-        claim_min_sim, settings.grounding_min_supported_ratio, settings.max_input_chars,
+        claim_min_sim, settings.grounding_min_supported_ratio, settings.max_input_chars, settings.agent_max_steps,
     )
     log.info("Services ready: llm=%s embedder=%s chunks=%d threshold=%.2f claim_min_sim=%.2f",
              llm.name, embedder.name, store.index.ntotal, threshold, claim_min_sim)

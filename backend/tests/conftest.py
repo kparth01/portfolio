@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import tempfile
@@ -23,17 +24,46 @@ from app.rag.vectorstore import SearchHit  # noqa: E402
 
 
 class FakeLLM:
-    """Returns queued responses and records the prompts it received."""
+    """Scripted model for tests.
+
+    The agent's own prompts are answered automatically: intent classifier -> `intent` (default "profile"),
+    follow-up rewrite -> the message unchanged (or `rewrite`), ReAct step -> `actions` in order, else
+    search_profile(question) then finish, small talk -> `smalltalk`. Those calls are recorded in `agent_calls`.
+    Answer-writer and fact-check prompts pop the queued `responses` and are recorded in `calls`.
+    """
 
     name = "fake"
 
-    def __init__(self, responses=None):
+    def __init__(self, responses=None, intent="profile", rewrite=None, actions=None, smalltalk="Hello there!"):
         self.responses = list(responses or [])
+        self.intent, self.rewrite, self.smalltalk = intent, rewrite, smalltalk
+        self.actions = list(actions or [])
         self.calls = []
+        self.agent_calls = []
 
     def complete(self, messages, temperature=0.0, max_tokens=400):
-        self.calls.append(messages)
-        return self.responses.pop(0) if self.responses else ""
+        system = messages[0]["content"] if messages[0]["role"] == "system" else ""
+        user = messages[-1]["content"]
+        kind = ("classify" if "You are the supervisor agent" in system else
+                "rewrite" if "You rewrite a visitor's latest message" in system else
+                "agent" if "You are the research agent" in system else
+                "smalltalk" if "concierge" in system else None)
+        if kind is None:
+            self.calls.append(messages)
+            return self.responses.pop(0) if self.responses else ""
+        self.agent_calls.append((kind, messages))
+        if kind == "classify":
+            return json.dumps({"intent": self.intent})
+        if kind == "rewrite":
+            return json.dumps({"question": self.rewrite or user.split("LATEST MESSAGE:", 1)[1].strip()})
+        if kind == "smalltalk":
+            return self.smalltalk
+        if self.actions:
+            return json.dumps(self.actions.pop(0))
+        question = user.split("QUESTION:", 1)[1].split("SCRATCHPAD:", 1)[0].strip()
+        if "Action:" in user:
+            return json.dumps({"thought": "enough", "action": "finish", "input": ""})
+        return json.dumps({"thought": "search", "action": "search_profile", "input": question})
 
 
 class KeywordEmbedder:

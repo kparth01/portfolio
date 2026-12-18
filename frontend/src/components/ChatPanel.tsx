@@ -1,10 +1,10 @@
 import Avatar from "./Avatar";
-import { BookOpen, Loader2, Mic, RotateCcw, Send, ShieldAlert, ShieldCheck, Square, Volume2 } from "lucide-react";
+import { BookOpen, ChevronDown, Loader2, Mic, RotateCcw, Send, ShieldAlert, ShieldCheck, Square, Volume2, Workflow } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useChat } from "../hooks/useChat";
 import { useRecorder } from "../hooks/useRecorder";
 import { useBrowserSpeech } from "../hooks/useSpeech";
-import type { ChatMessage } from "../types";
+import type { AgentStep, ChatMessage, Usage } from "../types";
 
 export const SUGGESTED = [
   "What does Parth do at Accenture?",
@@ -29,7 +29,75 @@ function Citations({ text }: { text: string }) {
   );
 }
 
-function Bubble({ m }: { m: ChatMessage }) {
+const fmt = (n: number) => n.toLocaleString("en-US");
+
+/** How the answer was made: every agent step with its model and tokens, plus the totals. Shown to every visitor. */
+function StepsPanel({ steps, usage, defaultOpen }: { steps: AgentStep[]; usage?: Usage; defaultOpen: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const total = usage ?? {
+    input_tokens: steps.reduce((a, s) => a + s.input_tokens, 0),
+    output_tokens: steps.reduce((a, s) => a + s.output_tokens, 0),
+    total_tokens: steps.reduce((a, s) => a + s.input_tokens + s.output_tokens, 0),
+    model_calls: steps.filter((s) => s.model !== "rules" && s.model !== "index").length,
+    ms: steps.reduce((a, s) => a + s.ms, 0),
+    estimated: steps.some((s) => s.estimated),
+  };
+  return (
+    <div data-steps-panel className="rounded-xl border border-slate-200 bg-white/60 text-[11px] text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left font-medium hover:text-g-violet dark:hover:text-pink-300"
+      >
+        <Workflow size={12} className="shrink-0 text-g-violet dark:text-pink-300" />
+        <span>Agent steps</span>
+        <span className="text-slate-400">·</span>
+        <span>{steps.length} steps, {total.model_calls} model calls, {fmt(total.total_tokens)} tokens{total.estimated ? "*" : ""}</span>
+        <ChevronDown size={12} className={`ml-auto shrink-0 transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="overflow-x-auto border-t border-slate-200 px-2.5 pb-2 pt-1 dark:border-white/10">
+          <table className="w-full border-collapse tabular-nums">
+            <thead>
+              <tr className="text-left text-[10px] uppercase tracking-wider text-slate-400">
+                <th className="py-1 pr-2 font-semibold">#</th>
+                <th className="py-1 pr-2 font-semibold">Step</th>
+                <th className="py-1 pr-2 font-semibold">Model</th>
+                <th className="py-1 pr-2 text-right font-semibold">In</th>
+                <th className="py-1 text-right font-semibold">Out</th>
+              </tr>
+            </thead>
+            <tbody>
+              {steps.map((s, i) => (
+                <tr key={i} className="border-t border-slate-100 align-top dark:border-white/5" title={s.detail || undefined}>
+                  <td className="py-1 pr-2 text-slate-400">{i + 1}</td>
+                  <td className="py-1 pr-2">
+                    <span className="font-medium text-slate-700 dark:text-slate-200">{s.step}</span>
+                    {s.detail && <span className="block max-w-[260px] truncate text-[10px] text-slate-400">{s.detail}</span>}
+                  </td>
+                  <td className="whitespace-nowrap py-1 pr-2 font-mono text-[10px]">{s.model}</td>
+                  <td className="py-1 pr-2 text-right">{fmt(s.input_tokens)}{s.estimated ? "*" : ""}</td>
+                  <td className="py-1 text-right">{fmt(s.output_tokens)}{s.estimated ? "*" : ""}</td>
+                </tr>
+              ))}
+              <tr className="border-t-2 border-slate-200 font-semibold text-slate-700 dark:border-white/15 dark:text-slate-100">
+                <td />
+                <td className="py-1 pr-2">Total ({(total.ms / 1000).toFixed(1)} s)</td>
+                <td className="py-1 pr-2 text-[10px] font-normal text-slate-400">{fmt(total.total_tokens)} tokens</td>
+                <td className="py-1 pr-2 text-right">{fmt(total.input_tokens)}</td>
+                <td className="py-1 text-right">{fmt(total.output_tokens)}</td>
+              </tr>
+            </tbody>
+          </table>
+          {total.estimated && <p className="mt-1 text-[10px] text-slate-400">* estimated with a tokenizer (the model did not report usage)</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Bubble({ m, latest = false }: { m: ChatMessage; latest?: boolean }) {
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
@@ -48,7 +116,7 @@ function Bubble({ m }: { m: ChatMessage }) {
           {m.viaVoice && <Volume2 size={12} className="mr-1 inline text-brand-500" />}
           <Citations text={m.content} />
         </div>
-        {!m.blocked && (
+        {!m.blocked && (m.intent ?? "profile") === "profile" && (
           <div className="flex flex-wrap items-center gap-1.5 px-1 text-[11px] text-slate-500 dark:text-slate-400">
             {m.grounded ? (
               <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400"><ShieldCheck size={12} /> Grounded</span>
@@ -57,11 +125,12 @@ function Bubble({ m }: { m: ChatMessage }) {
             )}
             {m.sources?.map((s, i) => (
               <span key={s.id} className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-1.5 py-0.5 dark:border-white/15" title={`similarity ${s.score}`}>
-                <BookOpen size={10} /> [{i + 1}] {s.section}{s.role ? ` · ${s.role}` : ""}{s.company ? ` @ ${s.company}` : ""}
+                <BookOpen size={10} /> [{s.n ?? i + 1}] {s.section}{s.role ? ` · ${s.role}` : ""}{s.company ? ` @ ${s.company}` : ""}
               </span>
             ))}
           </div>
         )}
+        {m.steps && m.steps.length > 0 && <StepsPanel steps={m.steps} usage={m.usage} defaultOpen={latest} />}
       </div>
     </div>
   );
@@ -123,7 +192,7 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
             </div>
           </div>
         )}
-        {messages.map((m) => <Bubble key={m.id} m={m} />)}
+        {messages.map((m, i) => <Bubble key={m.id} m={m} latest={i === messages.length - 1} />)}
         {loading && (
           <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Thinking…</div>
         )}
