@@ -10,7 +10,7 @@ export function ContactLinks({ variant = "hero" }: { variant?: "hero" | "footer"
   if (!resume?.contact.length) return null;
   const cls =
     variant === "hero"
-      ? "inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/15 px-3 py-1.5 text-sm text-white/95 backdrop-blur transition hover:bg-white/15"
+      ? "inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/15 px-3 py-1.5 text-[13px] text-white/95 sm:text-sm backdrop-blur transition hover:bg-white/15"
       : "inline-flex items-center gap-1.5 text-sm text-slate-600 transition hover:text-g-pink dark:text-slate-300 dark:hover:text-pink-300";
   return (
     <ul className={`flex flex-wrap ${variant === "hero" ? "gap-2" : "gap-x-6 gap-y-2"}`} aria-label="Contact">
