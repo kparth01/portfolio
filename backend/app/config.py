@@ -18,8 +18,9 @@ class Settings(BaseSettings):
     )
 
     # Providers
-    llm_provider: str = "openai"  # openai | gemini
-    embedding_provider: str = ""  # defaults to llm_provider; "stub" forces the offline embedder
+    llm_provider: str = "openai"  # openai | gemini | ollama
+    # defaults to llm_provider; also "local" (sentence-transformers) or "stub" (offline hashing)
+    embedding_provider: str = ""
     openai_api_key: str = ""
     gemini_api_key: str = ""
 
@@ -34,12 +35,21 @@ class Settings(BaseSettings):
     gemini_tts_model: str = "gemini-2.5-flash-preview-tts"
     gemini_tts_voice: str = "Kore"
 
+    # Local (no API keys)
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_chat_model: str = "gemma3:4b"
+    ollama_embedding_model: str = ""  # empty = auto-detect an installed embedding model, else sentence-transformers
+    local_embedding_model: str = "BAAI/bge-base-en-v1.5"
+
     # RAG
     data_dir: Path = REPO_ROOT / "data"
     top_k: int = 5
     similarity_threshold: float = 0.30
     # The offline hashing embedder produces much lower cosine scores than real embeddings.
     stub_similarity_threshold: float = 0.05
+    # Local sentence-transformers (BGE) scores are compressed into a higher band than OpenAI's.
+    local_similarity_threshold: float = 0.40
+    local_claim_min_similarity: float = 0.45
     chunk_max_tokens: int = 450
     chunk_overlap_bullets: int = 1
 

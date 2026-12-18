@@ -18,6 +18,18 @@ async function handle<T>(res: Response): Promise<T> {
 
 export const PDF_URL = `${BASE}/api/resume.pdf`;
 
+export interface Health {
+  status: string;
+  llm: string;
+  embedder: string;
+  chunks: number;
+  voice: boolean;
+}
+
+export async function fetchHealth(): Promise<Health> {
+  return handle<Health>(await fetch(`${BASE}/api/health`));
+}
+
 export async function fetchResume(): Promise<Resume> {
   return handle<Resume>(await fetch(`${BASE}/api/resume`));
 }

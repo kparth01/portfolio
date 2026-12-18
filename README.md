@@ -4,7 +4,8 @@ An interactive resume site for **Parth Kansara (Senior AI Engineer, Singapore)**
 only from his profile. It runs every question through input guardrails, FAISS retrieval, grounded generation, a
 claim-level hallucination check and output guardrails, and it supports voice in both directions.
 
-- **Backend:** Python 3.11+, FastAPI, FAISS (`IndexFlatIP` on L2-normalised vectors = cosine), OpenAI or Gemini
+- **Backend:** Python 3.11+, FastAPI, FAISS (`IndexFlatIP` on L2-normalised vectors = cosine), with OpenAI, Gemini or
+  a fully local Ollama setup
 - **Frontend:** React + Vite + TypeScript + Tailwind v4, with dark/light mode
 - **Data:** `data/resume.md` (source of truth) → `data/resume.pdf` + `data/vectorstore/`
 
@@ -78,6 +79,36 @@ python backend/scripts/ingestion.py      # rebuild index after editing resume.md
 > **No API keys?** The app still runs end to end. It uses a deterministic hashing embedder and an extractive stub
 > LLM, which is good enough to click through the UI and run tests. Voice endpoints return 503 until a key is set.
 
+## Local demo with Ollama (no API keys)
+
+| Part | What runs locally |
+|---|---|
+| Chat + grounding judge | Ollama `gemma3:4b` (`OLLAMA_CHAT_MODEL`; `llama3.2:3b` is about 30% faster, but its judge was less reliable in testing) |
+| Embeddings | an installed Ollama embedding model if `ollama list` has one (`nomic-embed-text`, `bge`, …), otherwise sentence-transformers `BAAI/bge-base-en-v1.5` (downloaded once, about 440 MB, then cached) |
+| Voice | the **browser's own** Web Speech API: SpeechRecognition for the mic, speechSynthesis to read answers aloud. The UI switches to it automatically when `/api/health` reports `voice: false`. Note: Chrome's recognition is processed by Google; Safari uses Apple's engine. |
+
+```bash
+ollama serve                                         # if not already running
+cd backend && pip install -r requirements-local.txt  # sentence-transformers + pinned torch
+# in backend/.env:  LLM_PROVIDER=ollama
+cd .. && python backend/scripts/ingestion.py         # embeds with the local model
+cd frontend && npm run build && cd ../backend
+uvicorn app.main:app --port 8000                     # http://localhost:8000
+```
+
+Expect about 15–20 s per grounded answer on an M1 with `gemma3:4b` (one generation call and one judge call).
+Off-topic and injection questions are refused instantly, and questions with no matching chunk skip the LLM.
+Retrieval and claim-similarity thresholds are calibrated per embedder family (cloud, local BGE, stub), because
+their cosine scales differ.
+
+macOS note: faiss-cpu and torch each ship their own OpenMP runtime, so `app/__init__.py` sets
+`OMP_NUM_THREADS=1` on macOS to avoid a crash. `requirements-local.txt` pins torch 2.2.2 / numpy<2 for Intel
+(Rosetta) Python, where newer torch wheels don't exist.
+
+![Dashboard](docs/screenshots/dashboard.png)
+![Resume](docs/screenshots/resume.png)
+![Chat](docs/screenshots/chat.png)
+
 ## API
 
 | Method | Path | Description |
@@ -142,7 +173,7 @@ Railway variables to set:
 |---|---|---|
 | `OPENAI_API_KEY` | yes (default provider) | chat, embeddings, STT, TTS |
 | `GEMINI_API_KEY` | recommended | used when `LLM_PROVIDER=gemini`, and as the voice fallback |
-| `LLM_PROVIDER` | no | `openai` (default) or `gemini` |
+| `LLM_PROVIDER` | no | `openai` (default) or `gemini` (`ollama` is for local demos only) |
 | `EMBEDDING_PROVIDER` | no | defaults to `LLM_PROVIDER` |
 | `RATE_LIMIT` | no | default `20/minute` |
 | `CORS_ORIGINS` | no | only needed if the frontend is hosted on another origin |

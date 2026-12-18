@@ -10,6 +10,7 @@ import pytest
 os.environ["OPENAI_API_KEY"] = ""
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["EMBEDDING_PROVIDER"] = "stub"
+os.environ["LLM_PROVIDER"] = "openai"  # no key -> offline stub LLM, regardless of backend/.env
 # Work on a temp copy of data/ so tests never overwrite the real vector index.
 _REAL_DATA = Path(__file__).resolve().parents[2] / "data"
 _TMP_DATA = Path(tempfile.mkdtemp(prefix="resume-test-data-"))

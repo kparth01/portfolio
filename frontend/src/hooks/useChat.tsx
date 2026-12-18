@@ -1,12 +1,15 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
-import { playBase64Audio, sendChat, sendVoiceChat } from "../api";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { fetchHealth, playBase64Audio, sendChat, sendVoiceChat } from "../api";
+import { speakText } from "./useSpeech";
 import type { ChatMessage, ChatResponse } from "../types";
 
 interface ChatState {
   messages: ChatMessage[];
   loading: boolean;
   error: string | null;
-  ask: (text: string) => Promise<void>;
+  /** true when the backend has cloud STT/TTS; otherwise the browser's Web Speech API is used */
+  serverVoice: boolean;
+  ask: (text: string, opts?: { viaVoice?: boolean; speak?: boolean }) => Promise<void>;
   askVoice: (audio: Blob) => Promise<void>;
   reset: () => void;
 }
@@ -19,6 +22,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [serverVoice, setServerVoice] = useState(false);
+  useEffect(() => {
+    fetchHealth().then((h) => setServerVoice(h.voice)).catch(() => setServerVoice(false));
+  }, []);
   const sessionRef = useRef<string | undefined>(sessionStorage.getItem("chat_session") ?? undefined);
 
   const addAnswer = (r: ChatResponse, viaVoice = false) => {
@@ -30,14 +37,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     ]);
   };
 
-  const ask = useCallback(async (text: string) => {
+  const ask = useCallback(async (text: string, opts: { viaVoice?: boolean; speak?: boolean } = {}) => {
     const q = text.trim();
     if (!q) return;
     setError(null);
-    setMessages((m) => [...m, { id: uid(), role: "user", content: q }]);
+    setMessages((m) => [...m, { id: uid(), role: "user", content: q, viaVoice: opts.viaVoice }]);
     setLoading(true);
     try {
-      addAnswer(await sendChat(q, sessionRef.current));
+      const r = await sendChat(q, sessionRef.current);
+      addAnswer(r, opts.viaVoice);
+      if (opts.speak) speakText(r.answer);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -66,7 +75,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem("chat_session");
   }, []);
 
-  return <Ctx.Provider value={{ messages, loading, error, ask, askVoice, reset }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ messages, loading, error, serverVoice, ask, askVoice, reset }}>{children}</Ctx.Provider>;
 }
 
 export function useChat(): ChatState {

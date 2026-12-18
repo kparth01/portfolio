@@ -1,0 +1,9 @@
+# Optional: local, key-free demo (LLM_PROVIDER=ollama). Not needed for the OpenAI/Gemini/Docker paths.
+# Pins are chosen so they also work on Intel/Rosetta Python on macOS, where torch stops at 2.2.x
+# (which needs numpy<2 and transformers that still support torch 2.2).
+-r requirements.txt
+sentence-transformers==3.3.1
+transformers==4.46.3
+torch==2.2.2 ; platform_system == "Darwin" and platform_machine == "x86_64"
+torch>=2.2 ; platform_system != "Darwin" or platform_machine != "x86_64"
+numpy<2 ; platform_system == "Darwin" and platform_machine == "x86_64"

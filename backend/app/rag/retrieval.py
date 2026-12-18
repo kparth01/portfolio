@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..providers.base import Embedder
+from ..providers.base import Embedder, embed_query
 from .vectorstore import SearchHit, VectorStore
 
 
@@ -15,7 +15,7 @@ class Retriever:
     threshold: float = 0.30
 
     def retrieve(self, query: str) -> list[SearchHit]:
-        vec = self.embedder.embed([query])
+        vec = embed_query(self.embedder, query)
         hits = self.store.search(vec, self.top_k)
         return filter_by_threshold(hits, self.threshold)
 

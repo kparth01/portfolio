@@ -2,6 +2,7 @@ import { BookOpen, Loader2, Mic, RotateCcw, Send, ShieldAlert, ShieldCheck, Squa
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useChat } from "../hooks/useChat";
 import { useRecorder } from "../hooks/useRecorder";
+import { useBrowserSpeech } from "../hooks/useSpeech";
 import type { ChatMessage } from "../types";
 
 export const SUGGESTED = [
@@ -65,12 +66,20 @@ function Bubble({ m }: { m: ChatMessage }) {
 }
 
 export default function ChatPanel({ compact = false }: { compact?: boolean }) {
-  const { messages, loading, error, ask, askVoice, reset } = useChat();
+  const { messages, loading, error, serverVoice, ask, askVoice, reset } = useChat();
   const rec = useRecorder();
+  const speech = useBrowserSpeech();
+  // Cloud voice (Whisper/TTS) when the backend has keys; otherwise the browser's own speech engine.
+  const micSupported = serverVoice ? rec.supported : speech.supported;
+  const listening = serverVoice ? rec.recording : speech.listening;
   const [input, setInput] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [messages, loading]);
+  // Braces matter: newer Chrome returns a Promise from scrollIntoView, and React would treat a returned
+  // value as the effect's cleanup function and crash calling it.
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, loading]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -80,6 +89,12 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
   };
 
   const toggleMic = async () => {
+    if (!serverVoice) {
+      if (speech.listening) return speech.stop();
+      const text = await speech.start();
+      if (text) await ask(text, { viaVoice: true, speak: true });
+      return;
+    }
     if (rec.recording) {
       const blob = await rec.stop();
       if (blob) await askVoice(blob);
@@ -110,7 +125,7 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
         {loading && (
           <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Thinking…</div>
         )}
-        {(error || rec.error) && <p className="text-sm text-red-600 dark:text-red-400">{error || rec.error}</p>}
+        {(error || rec.error || speech.error) && <p className="text-sm text-red-600 dark:text-red-400">{error || rec.error || speech.error}</p>}
         <div ref={endRef} />
       </div>
       <form onSubmit={submit} className="flex items-center gap-2 border-t border-slate-200 p-3 dark:border-slate-800">
@@ -122,21 +137,21 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={rec.recording ? "Listening… tap stop when done" : "Ask about Parth…"}
+          placeholder={listening ? "Listening… tap stop when done" : "Ask about Parth…"}
           maxLength={1000}
-          disabled={rec.recording}
+          disabled={listening}
           className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-950"
         />
-        {rec.supported && (
+        {micSupported && (
           <button
             type="button"
             onClick={() => void toggleMic()}
             disabled={loading}
-            className={`rounded-xl p-2.5 transition ${rec.recording ? "recording bg-red-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"}`}
-            aria-label={rec.recording ? "Stop recording" : "Ask by voice"}
-            title={rec.recording ? "Stop and send" : "Ask by voice"}
+            className={`rounded-xl p-2.5 transition ${listening ? "recording bg-red-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200"}`}
+            aria-label={listening ? "Stop recording" : "Ask by voice"}
+            title={listening ? "Stop and send" : serverVoice ? "Ask by voice" : "Ask by voice (browser speech)"}
           >
-            {rec.recording ? <Square size={16} /> : <Mic size={16} />}
+            {listening ? <Square size={16} /> : <Mic size={16} />}
           </button>
         )}
         <button type="submit" disabled={loading || !input.trim()} className="btn-primary px-3" aria-label="Send">

@@ -132,6 +132,9 @@ def check_grounding(
     verdicts = [
         ClaimVerdict(c, s, j, supported=j and s >= min_similarity) for c, s, j in zip(claims, sims, judged)
     ]
+    log.info("grounding: %s", "; ".join(
+        f"sim={v.similarity:.2f} judge={'yes' if v.judge_supported else 'no'} -> {'keep' if v.supported else 'drop'}"
+        for v in verdicts))
     kept = [raw for raw, v in zip(raw_claims, verdicts) if v.supported]
     ratio = len(kept) / len(verdicts)
     for v in verdicts:

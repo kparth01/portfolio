@@ -15,6 +15,12 @@ class Embedder(Protocol):
         """Return float32 array (n, dim). Not necessarily normalised."""
 
 
+def embed_query(embedder: Embedder, text: str) -> np.ndarray:
+    """Embed a search query; uses the embedder's query-specific encoding if it has one (e.g. BGE prefix)."""
+    fn = getattr(embedder, "embed_query", None)
+    return fn(text) if fn else embedder.embed([text])
+
+
 class LLM(Protocol):
     name: str
 

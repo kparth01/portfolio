@@ -123,3 +123,10 @@ def test_output_guard_strips_bad_sentences(bad, reason):
 
 def test_output_guard_all_removed_falls_back():
     assert guard_output("I am Parth.", CONTEXT).text == NOT_IN_PROFILE
+
+
+def test_dangling_citations_are_folded_into_sentence():
+    from app.pipeline.output_guard import tidy_citations
+
+    assert tidy_citations("He used Whisper and GPT-4o [3]. [4]") == "He used Whisper and GPT-4o [3] [4]."
+    assert tidy_citations("He works at Accenture [1].") == "He works at Accenture [1]."

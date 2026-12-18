@@ -77,7 +77,16 @@ def _invented(sentence: str, context: str, context_lower: str) -> str | None:
     return None
 
 
+_DANGLING_CITATION = re.compile(r"([.!?])((?:\s*\[\d+(?:\s*,\s*\d+)*\])+)(?=\s|$)")
+
+
+def tidy_citations(text: str) -> str:
+    """'...GPT-4o [3]. [4]' -> '...GPT-4o [3] [4].' (citations stranded after the full stop)."""
+    return _DANGLING_CITATION.sub(lambda m: m.group(2).rstrip() + m.group(1), text)
+
+
 def guard_output(answer: str, context: str) -> OutputGuardResult:
+    answer = tidy_citations(answer)
     if answer.strip() == NOT_IN_PROFILE:
         return OutputGuardResult(answer)
     context_lower = context.lower()

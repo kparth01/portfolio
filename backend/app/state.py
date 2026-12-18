@@ -29,13 +29,18 @@ def build_services(settings: Settings) -> Services:
     embedder = get_embedder(settings)
     llm = get_llm(settings)
     store = load_or_build(settings, embedder)
-    is_stub = embedder.name.startswith("stub")
-    threshold = settings.stub_similarity_threshold if is_stub else settings.similarity_threshold
-    claim_min_sim = settings.stub_similarity_threshold if is_stub else settings.grounding_claim_min_similarity
+    # Cosine scales differ per embedding model, so thresholds are calibrated per embedder family.
+    if embedder.name.startswith("stub"):
+        threshold = claim_min_sim = settings.stub_similarity_threshold
+    elif embedder.name.startswith("local:"):
+        threshold, claim_min_sim = settings.local_similarity_threshold, settings.local_claim_min_similarity
+    else:
+        threshold, claim_min_sim = settings.similarity_threshold, settings.grounding_claim_min_similarity
     retriever = Retriever(store, embedder, settings.top_k, threshold)
     pipeline = ChatPipeline(
         retriever, llm, embedder, HistoryStore(settings.history_turns),
         claim_min_sim, settings.grounding_min_supported_ratio, settings.max_input_chars,
     )
-    log.info("Services ready: llm=%s embedder=%s chunks=%d", llm.name, embedder.name, store.index.ntotal)
+    log.info("Services ready: llm=%s embedder=%s chunks=%d threshold=%.2f claim_min_sim=%.2f",
+             llm.name, embedder.name, store.index.ntotal, threshold, claim_min_sim)
     return Services(settings, store, pipeline, get_voice(settings), llm.name, embedder.name)
