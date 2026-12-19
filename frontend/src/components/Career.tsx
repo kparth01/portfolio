@@ -3,6 +3,13 @@ import { parseMonth } from "../hooks/useResume";
 import type { Role } from "../types";
 import Reveal from "./Reveal";
 
+/** "as **Cluster Lead**, ..." -> the words between ** in bold (the resume marks them itself). */
+function withBold(text: string) {
+  return text.split(/\*\*(.+?)\*\*/g).map((part, i) =>
+    i % 2 ? <strong key={i} className="font-semibold text-slate-800 dark:text-slate-100">{part}</strong> : part,
+  );
+}
+
 /** Roughly the last five years: roles still running or that ended in 2021 or later. */
 export const isRecent = (r: Role) => /present/i.test(r.end) || parseMonth(r.end).getFullYear() >= 2021;
 /** The role he holds now: the only one that carries a label. */
@@ -93,7 +100,7 @@ export default function Career({ roles }: { roles: Role[] }) {
                     <p className={`text-[15px] font-semibold ${recent ? "text-slate-900 dark:text-white" : "text-slate-700 dark:text-slate-200"}`}>
                       {r.featured.name}
                     </p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{r.featured.description}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{withBold(r.featured.description)}</p>
                   </div>
                 )}
                 {agentic.map((p) => (

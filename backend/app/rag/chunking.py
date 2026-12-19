@@ -124,7 +124,7 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
         if r.get("note"):
             header += f"\n{r['note']}"
         if r.get("featured"):
-            header += f"\nKey delivery / impact: {r['featured']['name']}: {r['featured']['description']}"
+            header += f"\nKey delivery / impact: {r['featured']['name']}: {r['featured']['description'].replace('**', '')}"
         current = _is_current(r)
         if current:
             # say it in words: "Present" alone embeds poorly against "what is he currently working on / doing now"

@@ -42,7 +42,7 @@ Clients include a government agency and UBS Bank.
 #### App Development Specialist
 _Oct 2021 – Oct 2024 · Singapore · Full-time_
 
-> **Notification hub on AWS:** Managed a team of 3 developers (onsite) and delivered a notification hub on AWS with 40% faster notification delivery than the legacy system, alongside Azure app modernisation and go-live leadership.
+> **Notification hub on AWS:** Managed a team of 3 developers (onsite) and delivered a notification hub on AWS with 40% faster notification delivery than the legacy system; as **Cluster Lead**, scaled an **offshore team from 1 to 5 people**, alongside Azure app modernisation and go-live leadership.
 
 - **Notification hub on AWS:** Managed a team of 3 developers (onsite) and architected, designed and delivered a notification hub on AWS, with 40% faster notification delivery than the legacy system.
 - As **Cluster Lead**, scaled an **offshore team from 1 to 5 people**, designed Spring Boot app-modernisation strategies, migrated on-prem apps to Azure App Services, moved SFTP server loads to Azure Blob Storage with auto-archiving, and planned and supported go-lives.

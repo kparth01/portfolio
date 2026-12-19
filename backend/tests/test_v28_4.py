@@ -27,3 +27,14 @@ def test_pdf_builds_with_the_bolded_bullet(tmp_path):
     out = tmp_path / "r.pdf"
     build_pdf(get_settings().resume_md, out)
     assert out.read_bytes().startswith(b"%PDF")  # bold checked visually; the markdown ** becomes <b> in pdf.py
+
+
+def test_v28_5_featured_line_on_the_site_adds_the_team_scaling():
+    role = next(r for r in parse_resume(get_settings().resume_md.read_text())["experience"]
+                if r["role"] == "App Development Specialist")
+    assert role["featured"]["description"] == (
+        "Managed a team of 3 developers (onsite) and delivered a notification hub on AWS with 40% faster notification "
+        "delivery than the legacy system; as **Cluster Lead**, scaled an **offshore team from 1 to 5 people**, alongside "
+        "Azure app modernisation and go-live leadership.")
+    header = next(c.text for c in chunk_resume(get_settings().resume_md.read_text()) if c.role == "App Development Specialist")
+    assert "as Cluster Lead, scaled an offshore team from 1 to 5 people" in header and "**" not in header
