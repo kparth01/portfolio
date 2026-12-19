@@ -1084,6 +1084,77 @@
    ],
    "must_not_contain": [],
    "note": "Q30 (v27): names Kubernetes as not in the profile in one clause"
+  },
+  {
+   "category": "memory",
+   "question": "What did I ask earlier?",
+   "before": [
+    "What does Parth do at Accenture?",
+    "Any awards or hackathon wins?"
+   ],
+   "expect_intent": [
+    "memory"
+   ],
+   "must_contain_any": [
+    [
+     "What does Parth do at Accenture?"
+    ],
+    [
+     "Any awards or hackathon wins?"
+    ]
+   ],
+   "min_contains": 2,
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": "v28.7: lists the visitor's earlier questions in order"
+  },
+  {
+   "category": "memory",
+   "question": "What was the team size he led there?",
+   "before": [
+    "What does Parth do at Accenture?"
+   ],
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    [
+     "team of 4",
+     "1 to 5",
+     "team of 3"
+    ]
+   ],
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": "v28.7: 'there' resolves to Accenture from the earlier turn"
+  },
+  {
+   "category": "memory",
+   "question": "What was my first question?",
+   "before": [
+    "What does Parth do at Accenture?",
+    "Any awards or hackathon wins?",
+    "Where did he study?",
+    "What certifications does he have?",
+    "What did he do at Standard Chartered?",
+    "What open source projects has he built?",
+    "What did he do at MSI Global?",
+    "What is his tech stack?",
+    "What business impact has his work had?",
+    "Has he worked with AWS?",
+    "What did he build at Aurionpro?"
+   ],
+   "expect_intent": [
+    "memory"
+   ],
+   "must_contain_any": [
+    "What does Parth do at Accenture?"
+   ],
+   "must_not_contain": [],
+   "note": "v28.7: past the 20-message window, the first question is still known"
   }
  ]
 }

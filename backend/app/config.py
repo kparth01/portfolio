@@ -58,7 +58,7 @@ class Settings(BaseSettings):
     grounding_min_supported_ratio: float = 0.5
 
     # Chat
-    history_turns: int = 6
+    history_turns: int = 10  # 20 messages (user + bot) of context per chat (v28.7)
     agent_max_steps: int = 3  # ReAct tool calls per question
     max_input_chars: int = 1000
 

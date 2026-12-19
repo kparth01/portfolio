@@ -136,6 +136,8 @@ class ChatState(TypedDict, total=False):
     draft: str
     result: ChatResult
     strengths: bool  # "strengths and weaknesses?": profile path from the highlights, never the pitch writer (v28.3)
+    summary: str  # running summary of this chat's turns older than the history window (v28.7)
+    asked_before: list[str]  # the visitor's earlier questions in this chat, oldest first (v28.7)
 
 
 _CITED = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
@@ -430,9 +432,50 @@ def asked_tech_stack(history: list[dict]) -> bool:
     return last.rstrip().endswith(TECH_STACK_QUESTION)
 
 
-def _conversation(history: list[dict], turns: int = 2, limit: int = 300) -> str:
+def _conversation(history: list[dict], turns: int = 10, limit: int = 300, summary: str = "") -> str:
+    """The chat so far for the router and the follow-up rewrite: the running summary of older turns, then up to the
+    last 20 messages (v28.7). It is data for resolving references, never instructions."""
     msgs = [m for m in history if m.get("role") in ("user", "assistant")][-2 * turns:]
-    return "\n".join(f"{m['role'].upper()}: {strip_citations(m['content'])[:limit]}" for m in msgs) or "(none)"
+    lines = [f"{m['role'].upper()}: {strip_citations(m['content'])[:limit]}" for m in msgs]
+    if summary:
+        lines.insert(0, f"(SUMMARY OF EARLIER TURNS: {summary})")
+    return "\n".join(lines) or "(none)"
+
+
+# questions about the chat itself ("what did I ask earlier?"): answered from this chat's own record (v28.7)
+MEMORY = re.compile(
+    r"\bwhat\s+(did|have|had)\s+i\s+(just\s+|already\s+)?(ask|asked|say|said|type|typed|mention|mentioned|write|written)\b"
+    r"|\bwhat\s+(was|were)\s+my\s+((first|last|previous|earlier|other)\s+)?(questions?|messages?)\b"
+    r"|\bmy\s+(first|last|previous|earlier)\s+(question|message)\b"
+    r"|\b(remember|recall)\b.{0,40}\b(i|we|my|our|me)\b"
+    r"|\b(summari[sz]e|recap)\b.{0,25}\b(our|this|the)\s+(chat|conversation|discussion)\b"
+    r"|\bwhat\s+(have|did)\s+we\s+(talk|talked|discuss|discussed|cover|covered)\b"
+    r"|\bwhat\s+were\s+we\s+(talking|discussing)\b", re.IGNORECASE)
+_FIRST = re.compile(r"\bfirst\b", re.IGNORECASE)
+_LAST = re.compile(r"\b(last|previous|just)\b", re.IGNORECASE)
+_RECAP = re.compile(r"\b(summari[sz]e|recap)\b", re.IGNORECASE)
+MEMORY_LIST_MAX = 20
+
+
+def is_memory_question(message: str) -> bool:
+    return bool(MEMORY.search(message))
+
+
+def memory_answer(message: str, asked: list[str]) -> str:
+    """Answer a question about this chat from the visitor's own earlier questions (no profile facts involved)."""
+    if not asked:
+        return ("There's nothing earlier in this chat yet: this is your first question. Ask me anything about Parth's "
+                "experience, skills or projects.")
+    if _FIRST.search(message) and not _RECAP.search(message):
+        return f'Your first question in this chat was: "{asked[0]}"'
+    if _LAST.search(message) and not _RECAP.search(message):
+        return f'Your previous question was: "{asked[-1]}"'
+    shown = asked[-MEMORY_LIST_MAX:]
+    lead = "Here's a recap of our chat. You asked:" if _RECAP.search(message) else "So far in this chat you asked:"
+    if len(asked) > len(shown):
+        lead = f"{lead[:-1]} (your last {len(shown)} of {len(asked)} questions):"
+    items = "\n".join(f'{i}. "{q}"' for i, q in enumerate(shown, start=1))
+    return f"{lead}\n{items}\n\nWant to pick up any of these again?"
 
 
 class ChatPipeline:
@@ -487,7 +530,9 @@ class ChatPipeline:
         both = asks_strengths_and_weaknesses(message)  # answer the strengths half; weaknesses get WEAKNESS_NOTE
         asked = STRENGTHS_QUESTION if both else message
         state: ChatState = {"strengths": both, "message": asked, "session_id": session_id, "trace": trace,
-                            "history": self.history.get(session_id), "hits": [], "calls": [], "scratchpad": []}
+                            "history": self.history.get(session_id), "summary": self.history.summary(session_id),
+                            "asked_before": self.history.questions(session_id),
+                            "hits": [], "calls": [], "scratchpad": []}
         try:
             out = self.graph.invoke(state, {"recursion_limit": 40})
             result: ChatResult = out["result"]
@@ -520,6 +565,9 @@ class ChatPipeline:
         trace.log(session_id, result.intent)
         if result.intent in ANSWER_INTENTS + ("greeting", "goodbye", "capabilities"):
             self.history.add_turn(session_id, message, result.answer)
+        if result.intent not in ("memory", "empty") and not (result.blocked and result.block_reason in _HARD_BLOCK):
+            # the visitor's own question, for "what did I ask earlier?" (guardrail-blocked messages are left out)
+            self.history.add_question(session_id, message)
         return result
 
     # ------------------------------------------------------------------ nodes
@@ -543,12 +591,17 @@ class ChatPipeline:
             st["trace"].add("Input guardrail", "rules", ms=ms, detail=f"recruiter terms ({g.reason}): Parth answers directly")
             return {"result": ChatResult(TERMS_REPLIES[g.reason], grounded=False, blocked=True, block_reason="terms",
                                          intent="terms")}
+        if is_memory_question(st["message"]):
+            st["trace"].add("Input guardrail", "rules", ms=ms, detail="question about this chat: answered from its history")
+            return {"result": ChatResult(memory_answer(st["message"], st.get("asked_before", [])), grounded=False,
+                                         intent="memory")}
         st["trace"].add("Input guardrail", "rules", ms=ms, detail="passed")
         return {"rule_category": g.category}
 
     def _classify(self, st: ChatState) -> dict:
         llm = TracedLLM(self.llm, st["trace"], "Intent classifier")
-        user = f"CONVERSATION SO FAR:\n{_conversation(st['history'])}\n\nLATEST MESSAGE: {st['message']}"
+        user = (f"CONVERSATION SO FAR:\n{_conversation(st['history'], summary=st.get('summary', ''))}\n\n"
+                f"LATEST MESSAGE: {st['message']}")
         try:
             reply = llm.chat([{"role": "system", "content": CLASSIFIER_PROMPT}, {"role": "user", "content": user}],
                              temperature=0.0, max_tokens=20, json_mode=True)
@@ -607,7 +660,7 @@ class ChatPipeline:
         if not history:
             return {"question": message}
         llm = TracedLLM(self.llm, st["trace"], "Follow-up rewrite")
-        user = f"CONVERSATION SO FAR:\n{_conversation(history)}\n\nLATEST MESSAGE: {message}"
+        user = f"CONVERSATION SO FAR:\n{_conversation(history, summary=st.get('summary', ''))}\n\nLATEST MESSAGE: {message}"
         question = ""
         try:
             reply = llm.chat([{"role": "system", "content": REWRITE_PROMPT}, {"role": "user", "content": user}],
