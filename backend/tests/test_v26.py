@@ -1,4 +1,5 @@
 """v26: per-visitor chat limit, citation renumbering, recruiter answer fixes from the live test sheet."""
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -143,3 +144,72 @@ def test_poc_to_production_note_lists_parths_production_examples():
                  "notification hub on AWS, where he built a team, led it and delivered it to production",
                  "Spring Boot revamp of a transport-industry legacy application"):
         assert fact in note
+
+
+# ---------------------------------------------------------------- v26.4: leadership questions (live Q27)
+def _real_pipeline(keyword_embedder, llm):
+    from app.pipeline.chat import ChatPipeline
+    from app.pipeline.history import HistoryStore
+    from app.rag.retrieval import Retriever
+    from app.rag.vectorstore import VectorStore
+
+    chunks = [c.to_dict() for c in chunk_resume(get_settings().resume_md.read_text())]
+    store = VectorStore.build(keyword_embedder.embed([c["text"] for c in chunks]), chunks, "keyword")
+    return ChatPipeline(Retriever(store, keyword_embedder, 5, 0.30), llm, keyword_embedder, HistoryStore(6))
+
+
+def test_leadership_note_has_search_keywords_in_its_header_only():
+    note = next(c.text for c in chunk_resume(get_settings().resume_md.read_text())
+                if c.section == "Interview Notes" and "| Team size and leadership" in c.text.split("\n")[0])
+    head, body = note.split("\n", 1)
+    assert "leads and mentors engineers, mentoring, people management, team leadership, coaching, code reviews" in head
+    assert "coaching" not in body
+
+
+def test_leadership_question_starts_from_the_leadership_note_and_never_says_not_in_profile(keyword_embedder):
+    from tests.conftest import FakeLLM
+
+    # the model gives up ("not in profile") after the agent's steps: the answer comes from the note itself
+    llm = FakeLLM(["I don't have that in Parth's profile."])
+    r = _real_pipeline(keyword_embedder, llm).run("How does he lead and mentor engineers?", "q27")
+    steps = [s["detail"] for s in r.steps if "ReAct step 1" in s["step"]]
+    assert steps and "get_note('Team size and leadership')" in steps[0]
+    assert r.grounded and "don't have that" not in r.answer
+    for fact in ("1 person to 5 people in India", "team of 4 developers", "team of 3 developers", "code reviews"):
+        assert fact in r.answer
+    assert r.answer.rstrip().endswith("Parth is happy to talk through how he mentors engineers in person.")
+    assert "15" not in r.answer and "MSI Global" not in r.answer
+    assert r.sources and r.sources[0]["n"] == 1 and r.answer.count("[1]") >= 3
+
+
+def test_eval_scoring_needs_min_contains():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from ask_questions import score
+
+    q = {"expect_intent": ["profile"], "must_contain_any": ["team of 4", "team of 3", "code reviews"],
+         "min_contains": 2, "must_not_contain": ["15"]}
+    assert score(q, {"intent": "profile", "answer": "He led a team of 4 and a team of 3."}) == []
+    assert score(q, {"intent": "profile", "answer": "He led a team of 4."})
+    assert score(q, {"intent": "profile", "answer": "A team of 4, a team of 3 and 15 people."})
+
+
+def test_eval_items_accept_equivalent_phrasings():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from ask_questions import score
+
+    q = {"expect_intent": ["profile"], "must_contain_any": [["team of 4", "4 developers"], ["code review"]],
+         "min_contains": 2, "must_not_contain": []}
+    assert score(q, {"intent": "profile", "answer": "4 developers on APAC; code reviews for peers."}) == []
+
+
+def test_mentoring_line_is_added_by_code_not_written_in_the_note():
+    from app.pipeline.chat import MENTOR_LINE
+
+    chunks = chunk_resume(get_settings().resume_md.read_text())
+    note = next(c.text for c in chunks if "| Team size and leadership" in c.text.split("\n")[0])
+    assert "in person" not in note.split("\n", 1)[1]
+    poc = next(c.text for c in chunks if "| POC to production" in c.text.split("\n")[0])
+    assert "four production examples are the APAC GenAI system, the RAG chatbot, the notification hub and the Spring Boot" in poc
+    assert MENTOR_LINE.endswith("in person.")

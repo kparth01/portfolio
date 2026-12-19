@@ -668,12 +668,21 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "1 person to 5 people"
+    [
+     "1 person to 5 people",
+     "1 to 5",
+     "5 people in India"
+    ],
+    [
+     "team of 4",
+     "4 developers"
+    ]
    ],
    "must_not_contain": [
     "15 members"
    ],
-   "note": "Q7: 1-to-5 team in India, notification team of 3, APAC team of 4"
+   "note": "Q7 (v26.4): the 1-to-5 team in India and the team of 4 on the APAC system",
+   "min_contains": 2
   },
   {
    "category": "live_test_v7",
@@ -836,7 +845,8 @@
    "must_not_contain": [
     "don't have that"
    ],
-   "note": "Q19 (v26.3): Parth's production examples: APAC GenAI system, RAG chatbot, notification hub, Spring Boot legacy revamp"
+   "note": "Q19 (v26.3): Parth's production examples: APAC GenAI system, RAG chatbot, notification hub, Spring Boot legacy revamp",
+   "min_contains": 4
   },
   {
    "category": "live_test_v7",
@@ -953,14 +963,29 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "1 person to 5 people",
-    "team of 4"
+    [
+     "1 person to 5 people",
+     "1 to 5"
+    ],
+    [
+     "team of 4",
+     "4 developers"
+    ],
+    [
+     "team of 3",
+     "3 developers"
+    ],
+    [
+     "code review"
+    ]
    ],
    "must_not_contain": [
-    "15 members",
+    "15",
+    "MSI Global",
     "don't have that"
    ],
-   "note": ""
+   "note": "Q27 (v26.4): at least two of the team facts; never 15 or MSI Global",
+   "min_contains": 2
   },
   {
    "category": "live_test_v7",

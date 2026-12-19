@@ -36,6 +36,18 @@ NOTE_TOPICS = [
 ]
 
 
+def _note_is(chunk: dict, topic: str) -> bool:
+    """True when an Interview Notes chunk is the note named `topic` (its header ends or continues after the name)."""
+    head = chunk.get("text", "").split("\n", 1)[0]
+    return chunk.get("section") == "Interview Notes" and (head.endswith(f"| {topic}") or f"| {topic} |" in head)
+
+
+# leadership questions start from the leadership note, before highlights or a role lookup (v26.4)
+LEADERSHIP = re.compile(r"\b(lead|leads|leading|leader\w*|leadership|led|mentor\w*|manag\w*|teams?|people|coach\w*)\b",
+                        re.IGNORECASE)
+LEADERSHIP_NOTE = "Team size and leadership"
+
+
 def note_topics(query: str) -> list[str]:
     return [name for pattern, name in NOTE_TOPICS if re.search(pattern, query, re.IGNORECASE)]
 
@@ -65,7 +77,7 @@ class Retriever:
             have = {h.chunk.get("id") for h in hits}
             notes = [SearchHit(c, max(self.threshold, 0.0)) for c in self.store.chunks
                      if c.get("section") == "Interview Notes" and c.get("id") not in have
-                     and any(f"| {t}\n" in c.get("text", "") for t in topics)]
+                     and any(_note_is(c, t) for t in topics)]
             hits = (notes + hits)[: max(self.top_k, len(notes))]
         return hits
 

@@ -29,7 +29,7 @@ from typing import Any, Callable, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from ..providers.base import LLM, Embedder, ProviderError
-from ..rag.retrieval import Retriever, note_topics
+from ..rag.retrieval import LEADERSHIP, LEADERSHIP_NOTE, Retriever, _note_is, note_topics
 from ..rag.vectorstore import SearchHit
 from .generate import NOT_IN_PROFILE, format_context, generate_answer
 from .grounding import check_grounding, strip_citations
@@ -173,6 +173,10 @@ def unlisted_tech(message: str, profile_text: str) -> list[str]:
     def named(term: str, text: str) -> bool:
         return re.search(rf"(?<![\w.#]){re.escape(term)}(?![\w#])", text, re.I) is not None
     return [t for t in _TECH_TERMS if named(t, message) and not named(t, profile_text)]
+
+
+MENTOR = re.compile(r"\bmentor\w*|\bcoach\w*", re.IGNORECASE)
+MENTOR_LINE = "Parth is happy to talk through how he mentors engineers in person."
 
 
 def _add_note(answer: str, note: str) -> str:
@@ -432,10 +436,16 @@ class ChatPipeline:
         calls, question = st["calls"], st["question"]
         n = len(calls) + 1
         evaluative = st.get("intent") == "evaluative"
-        max_steps = self.max_agent_steps + (1 if evaluative else 0)  # a pitch needs the overview plus specifics
+        leadership = bool(LEADERSHIP.search(st["message"]))
+        max_steps = self.max_agent_steps + (1 if evaluative else 0) + (1 if leadership else 0)
         if len(calls) >= max_steps:
             return {"next_action": {"action": "finish", "input": ""}}
-        if evaluative and not calls:  # start every pitch from the summary and key achievements
+        if leadership and not calls:  # leadership / team / mentoring: the leadership note first
+            st["trace"].add(f"ReAct step {n} · think", "rules",
+                            detail=f"get_note({LEADERSHIP_NOTE!r}) · leadership question: start from the leadership note")
+            return {"next_action": {"action": "get_note", "input": LEADERSHIP_NOTE,
+                                    "thought": "Start from his team sizes and leadership facts."}}
+        if evaluative and not any(a == "get_highlights" for a, _ in calls):  # then the summary and achievements
             st["trace"].add(f"ReAct step {n} · think", "rules", detail="get_highlights('') · evaluative: start from highlights")
             return {"next_action": {"action": "get_highlights", "input": "",
                                     "thought": "Start from his summary and key achievements."}}
@@ -507,6 +517,8 @@ class ChatPipeline:
             return [SearchHit(c, 1.0) for c in chunks if c.get("section") == "Career Timeline"]
         if action == "get_highlights":
             return [SearchHit(c, 1.0) for c in chunks if c.get("section") in ("Summary", "Highlights")]
+        if action == "get_note":
+            return [SearchHit(c, 1.0) for c in chunks if _note_is(c, arg)]
         name = arg.lower().strip()
         name = _ROLE_ALIASES.get(name, name)
         out = []
@@ -524,7 +536,7 @@ class ChatPipeline:
         topics = note_topics(st["message"])
         notes = [SearchHit(c, 1.0) for c in getattr(self.retriever.store, "chunks", []) or []
                  if topics and c.get("section") == "Interview Notes" and c.get("id") not in have
-                 and any(f"| {t}\n" in c.get("text", "") for t in topics)]
+                 and any(_note_is(c, t) for t in topics)]
         hits = (notes + list(st["hits"]))[: self.MAX_CONTEXT_CHUNKS]
         if not hits:
             log.info("no excerpts found for: %r", st["question"])
@@ -534,8 +546,28 @@ class ChatPipeline:
         llm = TracedLLM(self.llm, st["trace"], "Pitch writer" if pitch else "Answer writer")
         draft = generate_answer(llm, st["question"], hits, st["history"], pitch=pitch)
         if is_not_in_profile(draft) or not draft.strip():
+            if fallback := self._leadership_answer(st, hits):
+                return {"result": fallback}
             return {"result": ChatResult(NOT_IN_PROFILE, grounded=False, intent=st.get("intent", "profile"))}
         return {"draft": draft, "hits": hits}
+
+    @staticmethod
+    def _leadership_hit(hits: list[SearchHit]) -> SearchHit | None:
+        return next((h for h in hits if _note_is(h.chunk, LEADERSHIP_NOTE)), None)
+
+    def _leadership_answer(self, st: ChatState, hits: list[SearchHit]) -> ChatResult | None:
+        """A leadership question whose draft failed, answered straight from the leadership note's own sentences
+        (so every claim is in the profile), ending with the mentoring line. Never "not in profile" here."""
+        hit = self._leadership_hit(hits)
+        if not hit or not LEADERSHIP.search(st["message"]):
+            return None
+        facts = hit.chunk["text"].split("\n", 1)[1].split(":", 1)[1].strip()
+        kept = [f"{s.strip()} [1]" for s in re.split(r"(?<=\.)\s+", facts) if s.strip() and "in person" not in s]
+        text = " ".join(kept[:4])
+        if MENTOR.search(st["message"]):
+            text = f"{text}\n\n{MENTOR_LINE}"
+        st["trace"].add("Answer writer", "rules", detail="leadership note: answered from its own sentences")
+        return ChatResult(text, grounded=True, sources=[_sources([hit])[0] | {"n": 1}], intent=st.get("intent", "profile"))
 
     def _verify(self, st: ChatState) -> dict:
         hits, trace = st["hits"], st["trace"]
@@ -557,6 +589,10 @@ class ChatPipeline:
                 m.get("role") == "assistant" and TECH_STACK_QUESTION in m.get("content", "") for m in st["history"]):
             text = f"{text}\n\n{TECH_STACK_QUESTION}"  # asked once per conversation, after the checked facts
         if not ok:
+            if fallback := self._leadership_answer(st, hits):
+                return {"result": fallback}
             return {"result": ChatResult(text, grounded=False, intent=intent)}
+        if MENTOR.search(st["message"]) and MENTOR_LINE not in text and self._leadership_hit(hits):
+            text = _add_note(text, MENTOR_LINE)
         text, sources = renumber_citations(text, hits)
         return {"result": ChatResult(text, grounded=True, sources=sources, intent=intent)}

@@ -14,12 +14,14 @@ SYSTEM_PROMPT = (
     "- Use only facts stated in CONTEXT. Do not add employers, dates, numbers, contact details or skills "
     "that are not in CONTEXT.\n"
     f"- If CONTEXT does not contain the answer, reply exactly: {MODEL_NOT_IN_PROFILE}\n"
-    "- Keep answers short: 1-4 sentences of plain prose (no lists, headings or markdown). End every sentence "
-    "with the citation of the chunk it came from, like [1] or [2].\n"
+    "- Keep answers short: 1-4 sentences of plain prose (no lists, headings or markdown). When the question asks "
+    "for examples, projects or team sizes, name every one CONTEXT gives, one short clause each (up to 6 sentences). "
+    "End every sentence with the citation of the chunk it came from, like [1] or [2].\n"
     "- Copy numbers exactly as CONTEXT writes them (for example '5K+', never '5,000'; 'under 5 minutes').\n"
     "- His job title 'Team Lead - GenAI & Agentic AI Solutions' is one string: quote it whole and never split it "
     "into a role and a separate title.\n"
-    "- For team size or leadership, give the team sizes exactly as CONTEXT writes them; keep each team with its own project, never merge them.\n"
+    "- For team size or leadership, give every team size CONTEXT gives, exactly as written and each with its own "
+    "project (for example the team of 4 developers on the APAC GenAI speech analytics system); never merge them.\n"
     "- Never work out a number yourself (no subtracting years); use the number as CONTEXT writes it, e.g. '11+'.\n"
     "- When an 'Interview Notes' excerpt in CONTEXT matches the question, build the answer from it first. Asked to "
     "walk through one system, describe only that system (its data flow, his role, the result); never merge it "
@@ -53,7 +55,8 @@ PITCH_PROMPT = (
     "- Do not ask the reader a question.\n"
     "- His job title 'Team Lead - GenAI & Agentic AI Solutions' is one string: quote it whole and never split it "
     "into a role and a separate title.\n"
-    "- For team size or leadership, give the team sizes exactly as CONTEXT writes them; keep each team with its own project, never merge them.\n"
+    "- For team size or leadership, give every team size CONTEXT gives, exactly as written and each with its own "
+    "project (for example the team of 4 developers on the APAC GenAI speech analytics system); never merge them.\n"
     "- Never work out a number yourself (no subtracting years); use the number as CONTEXT writes it, e.g. '11+'.\n"
     "- When an 'Interview Notes' excerpt in CONTEXT matches the question, build the answer from it first. Asked to "
     "walk through one system, describe only that system (its data flow, his role, the result); never merge it "
@@ -94,4 +97,4 @@ def build_messages(question: str, hits: list[SearchHit], history: list[Message] 
 def generate_answer(llm: LLM, question: str, hits: list[SearchHit], history: list[Message] | None = None,
                     pitch: bool = False) -> str:
     system = PITCH_PROMPT if pitch else SYSTEM_PROMPT
-    return llm.complete(build_messages(question, hits, history, system), temperature=0.1, max_tokens=350)
+    return llm.complete(build_messages(question, hits, history, system), temperature=0.1, max_tokens=450)

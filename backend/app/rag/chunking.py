@@ -81,6 +81,13 @@ WORK_AUTH_FACTS = (
 )
 
 
+# extra search words for an Interview Notes chunk's header, so short questions match it (v26.4)
+NOTE_KEYWORDS = {
+    "Team size and leadership": "leads and mentors engineers, mentoring, people management, team leadership, "
+                                "coaching, code reviews",
+}
+
+
 def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1) -> list[Chunk]:
     data = parse_resume(markdown)
     name = data["name"] or "Parth Kansara"
@@ -105,8 +112,9 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
 
     # recruiter / hiring-manager facts written for the chatbot (not shown on the site or the PDF): one chunk each
     for note in data.get("interview_notes", []):
-        add(f"Section: Interview Notes | {name} | {note['name']}\n{note['name']}: {note['description']}",
-            "Interview Notes")
+        topics = NOTE_KEYWORDS.get(note["name"])
+        add(f"Section: Interview Notes | {name} | {note['name']}" + (f" | search topics: {topics}" if topics else "")
+            + f"\n{note['name']}: {note['description']}", "Interview Notes")
 
     for r in data["experience"]:
         header = (

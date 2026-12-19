@@ -3,7 +3,7 @@
     python backend/scripts/ask_questions.py https://kansaraparth.com [--only recruiter] [--delay 3.5]
 
 Uses only the standard library. Each question gets a fresh session. A reply passes when its intent is one of
-`expect_intent`, it contains one of `must_contain_any` (case-insensitive) and none of `must_not_contain`.
+`expect_intent`, it contains `min_contains` (default 1) of `must_contain_any` (case-insensitive) and none of `must_not_contain`.
 The default delay keeps the run under the site's 20 requests/minute rate limit.
 """
 from __future__ import annotations
@@ -30,8 +30,11 @@ def score(q: dict, r: dict) -> list[str]:
     problems = []
     if r.get("intent") not in q["expect_intent"]:
         problems.append(f"intent {r.get('intent')} not in {q['expect_intent']}")
-    if q["must_contain_any"] and not any(w.lower() in answer for w in q["must_contain_any"]):
-        problems.append(f"missing any of {q['must_contain_any']}")
+    need = q.get("min_contains", 1)
+    # an item may be a list of equivalent phrasings: any one of them counts once
+    found = sum(any(a.lower() in answer for a in (w if isinstance(w, list) else [w])) for w in q["must_contain_any"])
+    if q["must_contain_any"] and found < need:
+        problems.append(f"names {found} of {q['must_contain_any']}, needs {need}")
     problems += [f"contains {w!r}" for w in q["must_not_contain"] if w.lower() in answer]
     return problems
 
