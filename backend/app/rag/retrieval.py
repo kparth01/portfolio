@@ -31,7 +31,8 @@ NOTE_TOPICS = [
     (r"\bpoc\b|\bproof\s+of\s+concept\b|\bpilot\b|\bto\s+production\b", "POC to production"),
     (r"\bstakeholders?\b|\bclient\s+management\b", "Stakeholder and client management"),
     (r"\bfirst\s+\d+\s+days\b|\b90\s+days\b", "First 90 days"),
-    (r"\bcost\b|\blatency\b|\btrade-?offs?\b|\brag\s+design\b|\bchunking\b|\bre-?rank\w*|\bwent\s+wrong\b"
+    (r"\bcost\b|\blatency\b|\bcascad\w*", "Cost and latency trade-offs"),
+    (r"\brag\s+design\b|\bchunking\b|\bre-?rank\w*|\bwent\s+wrong\b"
      r"|\blessons?\b|\bwhat\s+(he|parth)\s+learned\b", "Topics Parth covers in person"),
 ]
 

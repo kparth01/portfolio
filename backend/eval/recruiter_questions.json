@@ -826,12 +826,27 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "speech-to-text",
-    "call audio",
-    "transcripts"
+    [
+     "Whisper"
+    ],
+    [
+     "Cantonese",
+     "Mandarin"
+    ],
+    [
+     "message queue",
+     "MQ"
+    ],
+    [
+     "parallel",
+     "30 minutes"
+    ]
    ],
-   "must_not_contain": [],
-   "note": "Q17: APAC system on its own"
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": "Q17 (v28): walks the flow and names both design decisions (MQ, parallel chunks)",
+   "min_contains": 4
   },
   {
    "category": "live_test_v7",
@@ -876,12 +891,19 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "in person"
+    [
+     "cascad"
+    ],
+    [
+     "latency"
+    ]
    ],
    "must_not_contain": [
+    "%",
     "don't have that"
    ],
-   "note": "Q20: friendly redirect"
+   "note": "Q20 (v28): model cascading reduced latency, no number until Parth gives one",
+   "min_contains": 2
   },
   {
    "category": "live_test_v7",

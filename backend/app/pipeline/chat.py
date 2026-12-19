@@ -29,7 +29,7 @@ from typing import Any, Callable, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from ..providers.base import LLM, Embedder, ProviderError
-from ..rag.retrieval import LEADERSHIP, LEADERSHIP_NOTE, Retriever, _note_is, note_topics
+from ..rag.retrieval import LEADERSHIP, LEADERSHIP_NOTE, NOTE_TOPICS, Retriever, _note_is, note_topics
 from ..rag.vectorstore import SearchHit
 from .generate import NOT_IN_PROFILE, format_context, generate_answer
 from .grounding import check_grounding, strip_citations
@@ -199,6 +199,16 @@ REQUIRED = {
     "Team size and leadership": [
         (("team of 4", "4 developers"), "He architected and delivered the APAC GenAI speech analytics system with a team of 4 developers"),
     ],
+    # v28, Parth's facts: the walk-through names both design decisions with their reason
+    "APAC system case study": [
+        (("message queue", "(mq)"), "The system uses a message queue (MQ) instead of direct API calls, so processing is asynchronous"),
+        (("parallel",), "Calls longer than 30 minutes are split into small audio chunks that are processed in parallel and "
+                        "then stitched back into one transcript, which is faster"),
+    ],
+    "Cost and latency trade-offs": [
+        (("cascad",), "The production work chatbot at Accenture started with a single LLM; model cascading was introduced "
+                      "later, with qwen:14b for intent detection and GPT-4o-mini for the heavy lifting, which reduced latency"),
+    ],
 }
 _MENTOR_FLUFF = re.compile(r"\b(guidance|support(s|ing)?\b|well[\s-]prepared|empower\w*|foster\w*|nurtur\w*|"
                            r"coach(es|ing)?\s+them|growth\s+mindset|by\s+example)", re.IGNORECASE)
@@ -240,11 +250,18 @@ _VACUOUS_CHOICES = re.compile(
     r"\b(chunking|embeddings?|vector|re-?rank\w*|retrieval|indexing)\b", re.IGNORECASE)
 
 
+# ...but a sentence that does name the choice stays ("decisions: a message queue instead of direct API calls")
+_NAMED_CHOICE = re.compile(r"(choices|decisions)\s*:|\binstead\s+of\b|\bparallel\b|\bmessage\s+queue\b|\bMQ\b|"
+                           r"\basynchronous\w*|\bto\s+use\b|\busing\b|\bchose\s+to\b|\bsplit\b|\bstitch\w*|\bcascad\w*",
+                           re.IGNORECASE)
+
+
 def _drop_vacuous_choices(text: str) -> str:
     """Remove sentences that claim design choices without naming them (a closing line is left alone)."""
     out = []
     for para in text.split("\n\n"):
-        kept = [x for x in _SENTENCE.split(para) if _CLOSING.search(x) or not _VACUOUS_CHOICES.search(x)]
+        kept = [x for x in _SENTENCE.split(para)
+                if _CLOSING.search(x) or _NAMED_CHOICE.search(x) or not _VACUOUS_CHOICES.search(x)]
         if kept:
             out.append(" ".join(kept))
     return "\n\n".join(out) if out else text
@@ -424,6 +441,9 @@ class ChatPipeline:
             log.error("provider error: %s", e)
             result = ChatResult(ERROR_REPLY, grounded=False, intent="error")
         if result.intent in ANSWER_INTENTS:
+            # the model sometimes copies an Interview Notes label as a heading ("Cost and latency trade-offs: ...")
+            result.answer = re.sub(rf"^\s*\**({'|'.join(re.escape(n) for _, n in NOTE_TOPICS)})\**:\s*", "",
+                                   result.answer, flags=re.IGNORECASE)
             stated = [t for t in _TECH_TERMS + _PROFILE_TECH if re.search(rf"(?<![\w.#]){re.escape(t)}(?![\w#])", message, re.I)]
             if result.answer.rstrip().endswith(TECH_STACK_QUESTION) and (len(stated) >= 2 or both or not is_pitch(asked)):
                 # only a pitch asks for the stack, and never once the visitor has named it
@@ -667,7 +687,7 @@ class ChatPipeline:
         llm = TracedLLM(self.llm, st["trace"], "Pitch writer" if pitch else "Answer writer")
         draft = generate_answer(llm, st["question"], hits, st["history"], pitch=pitch)
         if is_not_in_profile(draft) or not draft.strip():
-            if fallback := self._leadership_answer(st, hits):
+            if fallback := self._note_answer(st, hits):
                 return {"result": fallback}
             return {"result": ChatResult(NOT_IN_PROFILE, grounded=False, intent=st.get("intent", "profile"))}
         return {"draft": draft, "hits": hits}
@@ -688,6 +708,22 @@ class ChatPipeline:
         if MENTOR.search(st["message"]):
             text = f"{text}\n\n{MENTOR_LINE}"
         st["trace"].add("Answer writer", "rules", detail="leadership note: answered from its own sentences")
+        return ChatResult(text, grounded=True, sources=[_sources([hit])[0] | {"n": 1}], intent=st.get("intent", "profile"))
+
+    def _note_answer(self, st: ChatState, hits: list[SearchHit]) -> ChatResult | None:
+        """A draft that failed on a question an Interview Note covers is answered from that note's own sentences,
+        so every claim is in the profile and the visitor never gets "I don't have that" for it (v28)."""
+        if lead := self._leadership_answer(st, hits):
+            return lead
+        topics = note_topics(st["message"])
+        hit = next((h for h in hits for t in topics if _note_is(h.chunk, t)), None)
+        if hit is None:
+            return None
+        facts = hit.chunk["text"].split("\n", 1)[1].split(":", 1)[1].strip()
+        sentences = [x.strip() for x in _SENTENCE.split(facts) if x.strip()]
+        lines = [x for x in sentences if "in person" not in x][:8] + [x for x in sentences if "in person" in x][:1]
+        text = " ".join(f"{x[:-1]} [1]." if x.endswith(".") else f"{x} [1]" for x in lines)
+        st["trace"].add("Answer writer", "rules", detail="interview note: answered from its own sentences")
         return ChatResult(text, grounded=True, sources=[_sources([hit])[0] | {"n": 1}], intent=st.get("intent", "profile"))
 
     def _verify(self, st: ChatState) -> dict:
@@ -712,7 +748,7 @@ class ChatPipeline:
                 m.get("role") == "assistant" and TECH_STACK_QUESTION in m.get("content", "") for m in st["history"]):
             text = f"{text}\n\n{TECH_STACK_QUESTION}"  # asked once per conversation, after the checked facts
         if not ok:
-            if fallback := self._leadership_answer(st, hits):
+            if fallback := self._note_answer(st, hits):
                 return {"result": fallback}
             return {"result": ChatResult(text, grounded=False, intent=intent)}
         if MENTOR.search(st["message"]):
