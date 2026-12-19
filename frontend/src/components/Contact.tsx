@@ -1,26 +1,32 @@
-import { Download, Linkedin, Mail, Phone } from "lucide-react";
+import { Download, Linkedin, Mail, Phone, Youtube } from "lucide-react";
 import { PDF_URL } from "../api";
 import { useResume } from "../hooks/useResume";
 
-const ICON = { LinkedIn: Linkedin, Email: Mail, Phone } as Record<string, typeof Mail>;
+const ICON = { LinkedIn: Linkedin, YouTube: Youtube, Email: Mail, Phone } as Record<string, typeof Mail>;
+
+// Parth's AI teaching channel: a site-only link (not in resume.md's Contact section, so the PDF header is unchanged)
+const YOUTUBE = { label: "YouTube", value: "youtube.com/@atechjointbyparth", href: "https://www.youtube.com/@atechjointbyparth" };
 
 const HINT: Record<string, (v: string) => string> = {
   LinkedIn: () => "LinkedIn profile",
+  YouTube: () => "YouTube: AI teaching channel",
   Email: (v) => `Email ${v}`,
   Phone: (v) => `Call ${v}`,
 };
 
 /**
- * Contact links from resume.md's Contact section (LinkedIn, e-mail, phone).
+ * Contact links from resume.md's Contact section (LinkedIn, e-mail, phone), plus the YouTube channel after LinkedIn.
  * hero: icon-only round buttons with an aria-label and a hover/focus tooltip. footer: icon + text.
  */
 export function ContactLinks({ variant = "hero" }: { variant?: "hero" | "footer" }) {
   const { resume } = useResume();
   if (!resume?.contact.length) return null;
   const hero = variant === "hero";
+  const li = resume.contact.findIndex((c) => c.label === "LinkedIn");
+  const links = [...resume.contact.slice(0, li + 1), YOUTUBE, ...resume.contact.slice(li + 1)];
   return (
     <ul className={`flex flex-wrap ${hero ? "gap-2" : "gap-x-6 gap-y-2"}`} aria-label="Contact">
-      {resume.contact.map((c) => {
+      {links.map((c) => {
         const Icon = ICON[c.label] ?? Mail;
         const external = c.href.startsWith("http");
         const hint = (HINT[c.label] ?? ((v: string) => v))(c.value);
