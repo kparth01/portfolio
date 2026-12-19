@@ -207,7 +207,7 @@ REQUIRED = {
     ],
     "Cost and latency trade-offs": [
         (("cascad",), "The production work chatbot at Accenture started with a single LLM; model cascading was introduced "
-                      "later, with qwen:7b, a smaller and cheaper model, for intent detection and GPT-4o for the heavy lifting"),
+                      "later, with qwen:7b, a smaller and cheaper model, for intent detection and GPT-4o for reasoning and tool calling"),
         (("30%",), "Model cascading reduced latency by 30%"),
         (("40%",), "Model cascading reduced cost by 40%"),
     ],

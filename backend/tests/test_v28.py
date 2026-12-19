@@ -27,7 +27,7 @@ def test_apac_note_has_parths_models_languages_volume_and_both_design_decisions(
 def test_cost_and_latency_note_says_reduced_latency_with_no_number():
     t = _note("Cost and latency trade-offs")["text"]
     assert "single LLM" in t and "qwen:7b, a smaller and cheaper model, for intent detection" in t
-    assert "GPT-4o for the heavy lifting" in t and "reduced latency by 30% and cost by 40%" in t  # v28.1
+    assert "GPT-4o for reasoning and tool calling" in t and "reduced latency by 30% and cost by 40%" in t  # v28.1
     assert "qwen:14b" not in t and "GPT-4o-mini" not in t
     assert "Cost and latency" not in _note("Topics Parth covers in person")["text"]
 
