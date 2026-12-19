@@ -133,3 +133,13 @@ def test_loose_citations_are_normalised():
     from app.pipeline.output_guard import tidy_citations
 
     assert tidy_citations("He built it [7 & 8].") == "He built it [7, 8]."
+
+
+def test_poc_to_production_note_lists_parths_production_examples():
+    chunks = chunk_resume(get_settings().resume_md.read_text())
+    note = next(c.text for c in chunks if c.section == "Interview Notes" and "| POC to production\n" in c.text)
+    for fact in ("APAC GenAI speech analytics system, which he architected and delivered to production",
+                 "RAG chatbot on Azure, which he architected and delivered to production",
+                 "notification hub on AWS, where he built a team, led it and delivered it to production",
+                 "Spring Boot revamp of a transport-industry legacy application"):
+        assert fact in note

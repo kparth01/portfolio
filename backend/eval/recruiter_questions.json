@@ -828,13 +828,15 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "go-live",
-    "in person"
+    "APAC",
+    "RAG chatbot",
+    "notification hub",
+    "Spring Boot"
    ],
    "must_not_contain": [
     "don't have that"
    ],
-   "note": ""
+   "note": "Q19 (v26.3): Parth's production examples: APAC GenAI system, RAG chatbot, notification hub, Spring Boot legacy revamp"
   },
   {
    "category": "live_test_v7",
