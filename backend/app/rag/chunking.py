@@ -130,7 +130,7 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
             # say it in words: "Present" alone embeds poorly against "what is he currently working on / doing now"
             header += (f"\nCurrent role: this is {name}'s current job. He currently works at {r['company']} as "
                        f"{r['role']}; this is what he is working on now.")
-        for text in _pack_bullets(header, r["bullets"], max_tokens, overlap_bullets):
+        for text in _pack_bullets(header, [b.replace("**", "") for b in r["bullets"]], max_tokens, overlap_bullets):
             add(text, "Experience", company=r["company"], role=r["role"], period=r["period"], location=r["location"],
                 extra={"current": True} if current else {})
         # agentic-AI work also gets a chunk of its own, so "agentic" questions retrieve it directly instead of the

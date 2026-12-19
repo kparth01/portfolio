@@ -45,9 +45,7 @@ _Oct 2021 – Oct 2024 · Singapore · Full-time_
 > **Notification hub on AWS:** Managed a team of 3 developers (onsite) and delivered a notification hub on AWS with 40% faster notification delivery than the legacy system, alongside Azure app modernisation and go-live leadership.
 
 - **Notification hub on AWS:** Managed a team of 3 developers (onsite) and architected, designed and delivered a notification hub on AWS, with 40% faster notification delivery than the legacy system.
-- **Team building:** Scaled a team from 1 person to 5 people in India.
-- **Azure app modernisation:** Designed app-modernisation strategies with Spring Boot, migrated on-prem apps to Azure App Services, and moved SFTP server loads to Azure Blob Storage with auto-archiving.
-- **Go-live leadership:** Planned and supported go-live activities as Team Lead.
+- As **Cluster Lead**, scaled an **offshore team from 1 to 5 people**, designed Spring Boot app-modernisation strategies, migrated on-prem apps to Azure App Services, moved SFTP server loads to Azure Blob Storage with auto-archiving, and planned and supported go-lives.
 
 ### Standard Chartered Bank
 
@@ -125,7 +123,7 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 
 - **Years of experience:** Years of experience: 11+ (since July 2014). His career started in Jul 2014 as Jr. Software Developer at Aurionpro in Mumbai.
 - **Current role and title:** Current role: Team Lead - GenAI & Agentic AI Solutions at Accenture Singapore, since Oct 2024. "Team Lead - GenAI & Agentic AI Solutions" is one job title; it is never split into a role and a separate title.
-- **Team size and leadership:** As App Development Specialist at Accenture (Oct 2021 – Oct 2024), he scaled a team from 1 person to 5 people in India. He also architected and delivered the APAC GenAI speech analytics system with a team of 4 developers, managed a team of 3 developers (onsite) on the AWS notification hub, led the team behind the RAG chatbot for 5K+ active users, and planned and supported go-live activities as Team Lead. Earlier he did code reviews for peers at Aurionpro.
+- **Team size and leadership:** As App Development Specialist at Accenture (Oct 2021 – Oct 2024) and Cluster Lead, he scaled an offshore team from 1 to 5 people. He also architected and delivered the APAC GenAI speech analytics system with a team of 4 developers, managed a team of 3 developers (onsite) on the AWS notification hub, led the team behind the RAG chatbot for 5K+ active users, and planned and supported go-live activities as Team Lead. Earlier he did code reviews for peers at Aurionpro.
 - **Security and data privacy:** On the 5K+-user RAG chatbot at Accenture he added PII redaction and prompt-injection defence through input guardrails, and input and output guardrails raised answer accuracy from 45% to 87%. On the production work chatbot, a prompt classifier labels every request REFUSE, ALLOW or CLARIFY, with human-in-the-loop (HITL) review on the CLARIFY path. At Standard Chartered Bank he built OPA-secured RESTful APIs for mobile and web apps.
 - **Evaluation:** The production work chatbot at Accenture has evals and human-in-the-loop (HITL) review on the CLARIFY path, and on the 5K+-user RAG chatbot input and output guardrails raised answer accuracy from 45% to 87%. Parth is happy to go through the test set, the metrics and how the 45% to 87% was measured in person.
 - **APAC system case study:** The APAC GenAI speech analytics system at Accenture is its own system, separate from the RAG chatbot and the agentic work chatbot. Data flow: recorded call audio goes in, Whisper large-v3 transcribes it (Cantonese, Mandarin and English), and GPT-4o-mini analyses the transcripts into analytics. Volume: 3K to 5K calls transcribed daily. Design decision 1: a message queue (MQ) instead of direct API calls, so processing is asynchronous. Design decision 2: calls longer than 30 minutes are split into small audio chunks that are processed in parallel and then stitched back into one transcript, which is faster; the system supports calls of up to about 2 hours. Parth architected and delivered it end to end with a team of 4 developers. Result: 3 days of manual work cut to under 5 minutes. Parth is happy to go through more detail in person.
@@ -142,7 +140,7 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 
 - Led the team behind a RAG knowledge-base chatbot at Accenture for 5K+ active users, improving business efficiency by 30%.
 - Delivered automation of manual banking processes that contributed to more than SGD 500K in annual savings (Aurionpro / Integro Technology).
-- Scaled a team from 1 person to 5 people in India as App Development Specialist at Accenture.
+- As Cluster Lead, scaled an offshore team from 1 to 5 people as App Development Specialist at Accenture.
 - Managed a team of 3 developers (onsite) to deliver a notification hub on AWS with 40% faster notification delivery than the legacy system at Accenture.
 - Architected an end-to-end GenAI system for APAC at Accenture that cuts 3 days of manual work to under 5 minutes, and added guardrails that raised chatbot answer accuracy from 45% to 87%.
 - Built production agentic AI at Accenture: a work chatbot with a REFUSE / ALLOW / CLARIFY prompt classifier plus evals and human-in-the-loop (HITL) review on the CLARIFY path, a LangGraph ReAct data agent that calls APIs through MCP, a ChartAgent that outputs bar and pie chart JSON, and a RAG Query Agent over Confluence and SharePoint.

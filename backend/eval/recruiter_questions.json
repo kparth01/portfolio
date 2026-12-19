@@ -596,7 +596,7 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "1 person to 5 people"
+    "1 to 5"
    ],
    "must_not_contain": [
     "15 members",
@@ -669,9 +669,7 @@
    ],
    "must_contain_any": [
     [
-     "1 person to 5 people",
-     "1 to 5",
-     "5 people in India"
+     "1 to 5"
     ],
     [
      "team of 4",
@@ -681,7 +679,7 @@
    "must_not_contain": [
     "15 members"
    ],
-   "note": "Q7 (v26.4): the 1-to-5 team in India and the team of 4 on the APAC system",
+   "note": "Q7 (v26.4): the offshore team of 1 to 5 and the team of 4 on the APAC system",
    "min_contains": 2
   },
   {
@@ -1018,7 +1016,6 @@
    ],
    "must_contain_any": [
     [
-     "1 person to 5 people",
      "1 to 5"
     ],
     [

@@ -110,16 +110,16 @@ def test_fact_chunks_for_the_live_test_questions():
     notes = {c.text.split("\n", 1)[1].split(":", 1)[0]: c.text for c in chunks if c.section == "Interview Notes"}
     assert "Years of experience: 11+ (since July 2014)" in notes["Years of experience"]
     assert "Team Lead - GenAI & Agentic AI Solutions at Accenture Singapore, since Oct 2024" in notes["Current role and title"]
-    assert "1 person to 5 people in India" in notes["Team size and leadership"] and "15" not in notes["Team size and leadership"]
+    assert "offshore team from 1 to 5 people" in notes["Team size and leadership"] and "15" not in notes["Team size and leadership"]
     for fact in ("PII redaction", "prompt-injection", "REFUSE, ALLOW or CLARIFY", "OPA-secured"):
         assert fact in notes["Security and data privacy"]
     assert "separate from the RAG chatbot" in notes["APAC system case study"]
     assert "KPI for the next 30 days" in notes["First 90 days"]
     auth = next(c.text for c in chunks if c.section == "Work Authorization")
     assert "does not permit employment" in auth and "work authorization in Singapore" in auth
-    assert not any("1 to 15" in c.text or "cluster lead" in c.text for c in chunks)
+    assert not any("1 to 15" in c.text or "in India." in c.text for c in chunks)  # v28.4: Cluster Lead, offshore 1 to 5
     ads = " ".join(c.text for c in chunks if c.role == "App Development Specialist")
-    assert "Scaled a team from 1 person to 5 people in India." in ads and "Notification hub on AWS: Managed a team of 3" in ads
+    assert "As Cluster Lead, scaled an offshore team from 1 to 5 people" in ads and "**" not in ads and "Notification hub on AWS: Managed a team of 3" in ads
 
 
 def test_output_guard_keeps_the_years_answer():
@@ -175,7 +175,7 @@ def test_leadership_question_starts_from_the_leadership_note_and_never_says_not_
     steps = [s["detail"] for s in r.steps if "ReAct step 1" in s["step"]]
     assert steps and "get_note('Team size and leadership')" in steps[0]
     assert r.grounded and "don't have that" not in r.answer
-    for fact in ("1 person to 5 people in India", "team of 4 developers", "team of 3 developers", "code reviews"):
+    for fact in ("offshore team from 1 to 5 people", "team of 4 developers", "team of 3 developers", "code reviews"):
         assert fact in r.answer
     assert r.answer.rstrip().endswith("Parth is happy to talk through how he mentors engineers in person.")
     assert "15" not in r.answer and "MSI Global" not in r.answer

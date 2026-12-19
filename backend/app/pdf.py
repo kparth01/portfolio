@@ -225,7 +225,11 @@ def _right_column(data: dict) -> list:
                   _no_pad(head, [("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5)])]
         for b in r["bullets"]:
             text = re.sub(r"^[^:]{2,60}:\s+", "", b)  # drop the "Label:" lead-in; the tech is bolded instead
-            story.append(Paragraph(_bold_tech(text), S["item"], bulletText=_BULLET))
+            if "**" in text:  # words the resume bolds itself ("As **Cluster Lead**, ..."); no tech bolding inside
+                text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escape(text))
+            else:
+                text = _bold_tech(text)
+            story.append(Paragraph(text, S["item"], bulletText=_BULLET))
     return story
 
 
