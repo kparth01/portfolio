@@ -457,6 +457,53 @@ _RECAP = re.compile(r"\b(summari[sz]e|recap)\b", re.IGNORECASE)
 MEMORY_LIST_MAX = 20
 
 
+# "tell me more" follow-ups: new facts on the same topic, never a repeat of what this chat already said (v28.8)
+MORE = re.compile(r"\b(tell\s+me\s+more|more\s+(on|about)\s+(that|this|it|those|them)|more\s+details?|go\s+deeper|dig\s+deeper|"
+                  r"what\s+else|anything\s+else|elaborate|expand\s+on|say\s+more|keep\s+going)\b", re.IGNORECASE)
+NO_NEW = "NO_NEW_FACTS"
+NOTHING_NEW_REPLY = ("That's everything Parth's profile says on that, and I've covered it above. Want to hear about "
+                     "another part of his work, like his production agentic AI or the teams he has led?")
+
+
+def is_more_follow_up(message: str, history: list[dict]) -> bool:
+    return bool(history) and bool(MORE.search(message))
+
+
+def _told(history: list[dict]) -> list[str]:
+    """Sentences this chat's answers already gave, without citations."""
+    out = []
+    for m in history:
+        if m.get("role") == "assistant":
+            out += [strip_citations(x).strip() for x in _SENTENCE.split(m.get("content", "")) if x.strip()]
+    return out
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9%+]+", text.lower()) if len(w) > 2}
+
+
+_NUM = re.compile(r"\d[\d,.]*\s*(?:%|k\+?|\+)?", re.IGNORECASE)
+
+
+def _drop_repeats(text: str, told: list[str], overlap: float = 0.6) -> str:
+    """Remove sentences that mostly repeat one this chat already gave, keeping new facts: a sentence goes when most
+    of its words were said before, or when every number in it was said before and half its words were too."""
+    seen = [(_words(t), set(_NUM.findall(t.lower()))) for t in told if _words(t)]
+    out = []
+    for para in text.split("\n\n"):
+        kept = []
+        for x in _SENTENCE.split(para):
+            plain = strip_citations(x)
+            w, nums = _words(plain), set(_NUM.findall(plain.lower()))
+            if w and any(len(w & t) / len(w) >= overlap or (nums and nums <= tn and len(w & t) / len(w) >= 0.5)
+                         for t, tn in seen):
+                continue
+            kept.append(x)
+        if kept:
+            out.append(" ".join(kept))
+    return "\n\n".join(out)
+
+
 def is_memory_question(message: str) -> bool:
     return bool(MEMORY.search(message))
 
@@ -561,9 +608,13 @@ class ChatPipeline:
                 result.answer = _add_note(result.answer, WEAKNESS_NOTE)
             keep = WEAKNESS_NOTE if both else MENTOR_LINE if MENTOR_LINE in result.answer else None
             result.answer = _one_closing(result.answer, keep)
+            if is_more_follow_up(message, state["history"]):  # also covers answers built straight from a note
+                result.answer = _drop_repeats(result.answer, _told(state["history"]))
+                if not strip_citations(result.answer).strip():
+                    result.answer, result.intent, result.grounded, result.sources = NOTHING_NEW_REPLY, "followup", False, []
         result.steps, result.usage = trace.as_list(), trace.usage()
         trace.log(session_id, result.intent)
-        if result.intent in ANSWER_INTENTS + ("greeting", "goodbye", "capabilities"):
+        if result.intent in ANSWER_INTENTS + ("greeting", "goodbye", "capabilities", "followup"):
             self.history.add_turn(session_id, message, result.answer)
         if result.intent not in ("memory", "empty") and not (result.blocked and result.block_reason in _HARD_BLOCK):
             # the visitor's own question, for "what did I ask earlier?" (guardrail-blocked messages are left out)
@@ -793,7 +844,16 @@ class ChatPipeline:
             return {"result": ChatResult(NOT_IN_PROFILE, grounded=False, intent=st.get("intent", "profile"))}
         pitch = st.get("intent") == "evaluative"
         llm = TracedLLM(self.llm, st["trace"], "Pitch writer" if pitch else "Answer writer")
-        draft = generate_answer(llm, st["question"], hits, st["history"], pitch=pitch)
+        question = st["question"]
+        if is_more_follow_up(st["message"], st["history"]):
+            question = (f"{question}\n\nThis is a follow-up asking for MORE. The earlier answers in this conversation "
+                        f"already gave some facts: do not repeat any of them. Give only facts from CONTEXT on the same "
+                        f"topic that the earlier answers did not mention. If CONTEXT has no such new fact, reply "
+                        f"exactly: {NO_NEW}")
+        draft = generate_answer(llm, question, hits, st["history"], pitch=pitch)
+        if NO_NEW in draft:
+            st["trace"].add("Answer writer", "rules", detail="follow-up: nothing new on this topic")
+            return {"result": ChatResult(NOTHING_NEW_REPLY, grounded=False, intent="followup")}
         if is_not_in_profile(draft) or not draft.strip():
             if fallback := self._note_answer(st, hits):
                 return {"result": fallback}
@@ -893,9 +953,16 @@ class ChatPipeline:
             return {"result": ChatResult(text, grounded=False, intent=intent)}
         if MENTOR.search(st["message"]):
             text = _drop_mentoring_claims(text)  # no "guidance and support" style claims the profile doesn't make
+        more = is_more_follow_up(st["message"], st["history"])
+        if more:
+            text = _drop_repeats(text, _told(st["history"]))
+            if not strip_citations(text).strip():
+                trace.add("Output guardrail", "rules", detail="follow-up repeated earlier answers only: nothing new")
+                return {"result": ChatResult(NOTHING_NEW_REPLY, grounded=False, intent="followup")}
         text, sources = renumber_citations(text, hits)
-        text, sources = _ensure_examples(st["message"], text, sources, hits)
-        if is_pitch(st["message"]) and len(_stated_tech(st["message"])) >= 2:
+        if not more:  # a follow-up gives new facts only, so the topic's required facts aren't re-added
+            text, sources = _ensure_examples(st["message"], text, sources, hits)
+        if not more and is_pitch(st["message"]) and len(_stated_tech(st["message"])) >= 2:
             text, sources = self._add_fit(st["message"], text, sources)
         if MENTOR.search(st["message"]) and MENTOR_LINE not in text and self._leadership_hit(hits):
             text = _add_note(text, MENTOR_LINE)
