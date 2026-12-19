@@ -504,6 +504,38 @@ def _drop_repeats(text: str, told: list[str], overlap: float = 0.6) -> str:
     return "\n\n".join(out)
 
 
+# questions about this assistant itself ("how did he build you?"): answered only from what the site's own
+# "How my AI assistant answers" section shows (the profile says nothing about it) (v28.9)
+BOT_SELF = re.compile(
+    r"\b(built|build|made|make|created|create|designed|design|coded|code|developed|develop)\s+(you|u|this\s+"
+    r"(site|website|chatbot|bot|assistant|chat|page))\b"
+    r"|\bhow\s+(were|are|was|is)\s+(you|u|this\s+(site|website|chatbot|bot|assistant))\s+(built|made|created|designed|coded|developed)\b"
+    r"|\bhow\s+(do|does)\s+(you|u|this\s+(chatbot|bot|assistant|site))\s+work\b"
+    r"|\bwhat\s+(are|were)\s+(you|u)\s+(built|made)\s+with\b", re.IGNORECASE)
+BOT_IT = re.compile(r"\bhow\b.{0,25}\b(built|build|made|make|works?|created)\b.{0,8}\bit\b", re.IGNORECASE)
+BOT_BUILD_REPLY = ("This is Parth's own AI assistant, and the \"How my AI assistant answers\" section on the home page shows "
+                   "how it works: rules-based guardrails stop prompt injection, abuse and private-data requests before "
+                   "any model runs; an intent classifier routes the question; a ReAct agent looks up the facts in his "
+                   "profile; and a fact-check removes any sentence the profile doesn't support. Parth is happy to go "
+                   "deeper on how he built it in person.")
+BOT_BUILD_AGAIN = ("That's all I can share here about how this assistant was built; Parth is happy to go through the "
+                   "details in person.")
+# a mid-chat "ok" / "thanks": a short acknowledgement, not a fresh greeting (v28.9)
+ACK = re.compile(r"^\W*(ok(ay)?|k|thanks?( you)?|thank\s+you|thx|ty|cool|got\s+it|great|nice|alright|all\s+right|"
+                 r"noted|understood|makes\s+sense|perfect|awesome|good)(\s+(thanks?|thank\s+you))?\W*$", re.IGNORECASE)
+ACK_REPLY = "Glad that helps. Want to know about another part of Parth's career, like his production agentic AI or the teams he has led?"
+
+
+def split_bot_part(message: str) -> tuple[str, bool]:
+    """'tell me the team he led and how he built u' -> ('tell me the team he led', True): the profile part goes
+    through the pipeline and the bot part gets BOT_BUILD_REPLY, so a two-part question keeps both parts."""
+    if not BOT_SELF.search(message):
+        return message, False
+    parts = [x.strip() for x in re.split(r"\s*(?:\band\b|,|;)\s*", message) if x.strip()]
+    rest = " and ".join(x for x in parts if not BOT_SELF.search(x))
+    return (rest, True) if len(rest.split()) >= 3 else ("", True)
+
+
 def is_memory_question(message: str) -> bool:
     return bool(MEMORY.search(message))
 
@@ -571,9 +603,13 @@ class ChatPipeline:
         return g.compile()
 
     def run(self, message: str, session_id: str = "default",
-            on_step: Callable[[dict], None] | None = None) -> ChatResult:
-        """Answer one message. on_step, if given, is called with each trace step as it starts (for streaming)."""
+            on_step: Callable[[dict], None] | None = None, _whole: str | None = None) -> ChatResult:
+        """Answer one message. on_step, if given, is called with each trace step as it starts (for streaming).
+        _whole is the full two-part message when this call answers only its profile part (v28.9)."""
         trace = Trace(listener=on_step)
+        profile_part, bot_part = split_bot_part(message)
+        if bot_part and profile_part and _whole is None:  # answer the profile part, then add the bot part (v28.9)
+            return self.run(profile_part, session_id, on_step, _whole=message)
         both = asks_strengths_and_weaknesses(message)  # answer the strengths half; weaknesses get WEAKNESS_NOTE
         asked = STRENGTHS_QUESTION if both else message
         state: ChatState = {"strengths": both, "message": asked, "session_id": session_id, "trace": trace,
@@ -612,11 +648,15 @@ class ChatPipeline:
                 result.answer = _drop_repeats(result.answer, _told(state["history"]))
                 if not strip_citations(result.answer).strip():
                     result.answer, result.intent, result.grounded, result.sources = NOTHING_NEW_REPLY, "followup", False, []
+        if _whole is not None:
+            if result.intent in ANSWER_INTENTS:
+                result.answer = f"{result.answer.rstrip()}\n\n{BOT_BUILD_REPLY}"
+            message = _whole
         result.steps, result.usage = trace.as_list(), trace.usage()
         trace.log(session_id, result.intent)
-        if result.intent in ANSWER_INTENTS + ("greeting", "goodbye", "capabilities", "followup"):
+        if result.intent in ANSWER_INTENTS + ("greeting", "goodbye", "capabilities", "followup", "about_bot"):
             self.history.add_turn(session_id, message, result.answer)
-        if result.intent not in ("memory", "empty") and not (result.blocked and result.block_reason in _HARD_BLOCK):
+        if result.intent not in ("memory", "empty", "ack") and not (result.blocked and result.block_reason in _HARD_BLOCK):
             # the visitor's own question, for "what did I ask earlier?" (guardrail-blocked messages are left out)
             self.history.add_question(session_id, message)
         return result
@@ -642,6 +682,14 @@ class ChatPipeline:
             st["trace"].add("Input guardrail", "rules", ms=ms, detail=f"recruiter terms ({g.reason}): Parth answers directly")
             return {"result": ChatResult(TERMS_REPLIES[g.reason], grounded=False, blocked=True, block_reason="terms",
                                          intent="terms")}
+        if st.get("history") and ACK.match(st["message"]):
+            st["trace"].add("Input guardrail", "rules", ms=ms, detail="acknowledgement mid-chat")
+            return {"result": ChatResult(ACK_REPLY, grounded=False, intent="ack")}
+        if BOT_SELF.search(st["message"]) or (BOT_IT.search(st["message"]) and any(
+                BOT_BUILD_REPLY in m.get("content", "") for m in st.get("history", [])[-2:] if m.get("role") == "assistant")):
+            told = any(BOT_BUILD_REPLY in m.get("content", "") for m in st.get("history", []) if m.get("role") == "assistant")
+            st["trace"].add("Input guardrail", "rules", ms=ms, detail="question about this assistant")
+            return {"result": ChatResult(BOT_BUILD_AGAIN if told else BOT_BUILD_REPLY, grounded=False, intent="about_bot")}
         if is_memory_question(st["message"]):
             st["trace"].add("Input guardrail", "rules", ms=ms, detail="question about this chat: answered from its history")
             return {"result": ChatResult(memory_answer(st["message"], st.get("asked_before", [])), grounded=False,
@@ -847,13 +895,13 @@ class ChatPipeline:
         question = st["question"]
         if is_more_follow_up(st["message"], st["history"]):
             question = (f"{question}\n\nThis is a follow-up asking for MORE. The earlier answers in this conversation "
-                        f"already gave some facts: do not repeat any of them. Give only facts from CONTEXT on the same "
-                        f"topic that the earlier answers did not mention. If CONTEXT has no such new fact, reply "
-                        f"exactly: {NO_NEW}")
+                        f"already gave some facts: do not repeat any of them. Pick the next 2 or 3 facts from CONTEXT "
+                        f"that the earlier answers did not mention, on the same topic first (the same employer or "
+                        f"project), then the nearest related work. Do not stop while CONTEXT still has an unused fact; "
+                        f"reply exactly {NO_NEW} only if every fact in CONTEXT was already given.")
         draft = generate_answer(llm, question, hits, st["history"], pitch=pitch)
-        if NO_NEW in draft:
-            st["trace"].add("Answer writer", "rules", detail="follow-up: nothing new on this topic")
-            return {"result": ChatResult(NOTHING_NEW_REPLY, grounded=False, intent="followup")}
+        if NO_NEW in draft:  # check the excerpts before giving up (v28.9)
+            return {"result": self._unused_facts(st, hits)}
         if is_not_in_profile(draft) or not draft.strip():
             if fallback := self._note_answer(st, hits):
                 return {"result": fallback}
@@ -877,6 +925,44 @@ class ChatPipeline:
             text = f"{text}\n\n{MENTOR_LINE}"
         st["trace"].add("Answer writer", "rules", detail="leadership note: answered from its own sentences")
         return ChatResult(text, grounded=True, sources=[_sources([hit])[0] | {"n": 1}], intent=st.get("intent", "profile"))
+
+    def _unused_facts(self, st: ChatState, hits: list[SearchHit], n: int = 3) -> ChatResult:
+        """A "tell me more" the writer couldn't answer: the next facts from the retrieved excerpts that this chat hasn't
+        given yet, same employer / project first; "That's everything" only when none is left (v28.9)."""
+        told = _told(st["history"])
+        focus = f"{st.get('question', '')} {st['message']} " + " ".join(
+            m["content"] for m in st["history"][-2:] if m.get("role") == "user")
+        def on_topic(h: SearchHit) -> bool:
+            return any(v and v.lower() in focus.lower() for v in (h.chunk.get("company"), h.chunk.get("role")))
+        picked: list[tuple[str, SearchHit]] = []
+        for h in sorted(hits, key=lambda h: not on_topic(h)):
+            for line in h.chunk.get("text", "").split("\n")[1:]:
+                line = re.sub(r"^-\s*", "", line.strip())
+                line = re.sub(r"^[^:]{2,60}:\s+", "", line)  # drop a "Label:" lead-in
+                for x in _SENTENCE.split(line):
+                    x = x.strip()
+                    if len(x) < 25 or "in person" in x or x.startswith("Section:") or not x.endswith((".", "%")):
+                        continue
+                    if _drop_repeats(x, told + [f for f, _ in picked]).strip():
+                        picked.append((x, h))
+                    if len(picked) >= n:
+                        break
+                if len(picked) >= n:
+                    break
+            if len(picked) >= n:
+                break
+        if not picked:
+            st["trace"].add("Answer writer", "rules", detail="follow-up: no unused fact left in the excerpts")
+            return ChatResult(NOTHING_NEW_REPLY, grounded=False, intent="followup")
+        used: list[SearchHit] = []
+        for _, h in picked:
+            if h not in used:
+                used.append(h)
+        text = " ".join(f"{x[:-1]} [{used.index(h) + 1}]." if x.endswith(".") else f"{x} [{used.index(h) + 1}]"
+                        for x, h in picked)
+        st["trace"].add("Answer writer", "rules", detail=f"follow-up: {len(picked)} unused fact(s) from the excerpts")
+        return ChatResult(text, grounded=True, sources=[s | {"n": i} for i, s in enumerate(_sources(used), start=1)],
+                          intent=st.get("intent", "profile"))
 
     def _add_fit(self, message: str, text: str, sources: list[dict]) -> tuple[str, list[dict]]:
         """One sentence matching the stack the visitor named to his work, citing the notes it comes from (Q30)."""
@@ -956,9 +1042,8 @@ class ChatPipeline:
         more = is_more_follow_up(st["message"], st["history"])
         if more:
             text = _drop_repeats(text, _told(st["history"]))
-            if not strip_citations(text).strip():
-                trace.add("Output guardrail", "rules", detail="follow-up repeated earlier answers only: nothing new")
-                return {"result": ChatResult(NOTHING_NEW_REPLY, grounded=False, intent="followup")}
+            if not strip_citations(text).strip():  # the draft only repeated: take unused facts from the excerpts
+                return {"result": self._unused_facts(st, hits)}
         text, sources = renumber_citations(text, hits)
         if not more:  # a follow-up gives new facts only, so the topic's required facts aren't re-added
             text, sources = _ensure_examples(st["message"], text, sources, hits)

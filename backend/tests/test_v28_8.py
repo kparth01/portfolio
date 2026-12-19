@@ -18,12 +18,28 @@ def test_tell_me_more_drops_repeated_facts_and_keeps_new_ones(keyword_embedder):
     assert "RAG chatbot team" not in r.answer and "Whisper and GPT pipeline" in r.answer
 
 
-def test_nothing_new_says_so_instead_of_repeating(keyword_embedder):
+def test_writer_giving_up_too_early_falls_back_to_unused_facts_from_the_excerpts(keyword_embedder):
+    # v28.9: the writer says NO_NEW_FACTS although the excerpts still hold unused facts: give the next ones
     llm = FakeLLM([FIRST, "1. yes\n2. yes", NO_NEW], rewrite="What else does Parth do at Accenture?")
     p = _real_pipeline(keyword_embedder, llm)
     p.run("What does Parth do at Accenture?", "t2")
     r = p.run("What else?", "t2")
-    assert r.answer == NOTHING_NEW_REPLY and r.intent == "followup"
+    assert r.answer != NOTHING_NEW_REPLY and r.grounded and r.answer.count("[") >= 2
+    assert "RAG chatbot team at Accenture" not in r.answer and all(s["n"] >= 1 for s in r.sources)
+
+
+def test_thats_everything_only_when_no_unused_fact_is_left(keyword_embedder):
+    from app.pipeline.chat import ChatPipeline  # noqa: F401
+    from app.rag.vectorstore import SearchHit
+
+    p = _real_pipeline(keyword_embedder, FakeLLM([]))
+    chunk = {"id": "x1", "section": "Experience", "company": "Accenture", "role": "Team Lead",
+             "text": "Section: Experience | Accenture\n- He led the RAG chatbot team at Accenture for many users."}
+    st = {"message": "What else?", "question": "What else does he do at Accenture?",
+          "history": [{"role": "user", "content": "q"},
+                      {"role": "assistant", "content": "He led the RAG chatbot team at Accenture for many users [1]."}],
+          "trace": __import__("app.pipeline.trace", fromlist=["Trace"]).Trace()}
+    assert p._unused_facts(st, [SearchHit(chunk, 1.0)]).answer == NOTHING_NEW_REPLY
 
 
 def test_detection_and_repeat_filter():
