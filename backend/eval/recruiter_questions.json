@@ -769,10 +769,20 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "On weaknesses"
+    [
+     "On weaknesses"
+    ],
+    [
+     "["
+    ]
    ],
-   "must_not_contain": [],
-   "note": "Q14: strengths answered, weaknesses deferred"
+   "must_not_contain": [
+    "not in Parth's profile",
+    "don't have",
+    "What's your tech stack?"
+   ],
+   "note": "Q14 (v27): strengths from the profile with citations, only weaknesses deferred",
+   "min_contains": 2
   },
   {
    "category": "live_test_v7",
@@ -796,10 +806,17 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "MCP"
+    [
+     "REFUSE",
+     "classifier"
+    ],
+    [
+     "5K"
+    ]
    ],
    "must_not_contain": [],
-   "note": ""
+   "note": "Q16 (v27): the work chatbot, with around 5K users (Parth, 19 Dec 2026)",
+   "min_contains": 2
   },
   {
    "category": "live_test_v7",
@@ -891,9 +908,11 @@
     "in person"
    ],
    "must_not_contain": [
-    "don't have that"
+    "don't have that",
+    "choices on",
+    "decisions on"
    ],
-   "note": ""
+   "note": "Q22 (v27): never claims choices without naming them"
   },
   {
    "category": "live_test_v7",
@@ -987,9 +1006,10 @@
     "MSI Global",
     "don't have that",
     "guidance",
-    "well-prepared"
+    "well-prepared",
+    "stakeholder"
    ],
-   "note": "Q27 (v26.4): at least two of the team facts; never 15 or MSI Global",
+   "note": "Q27 (v26.4): at least two of the team facts; never 15 or MSI Global; v27: one closing line (the mentoring line)",
    "min_contains": 2
   },
   {
@@ -1019,9 +1039,10 @@
     "stakeholders"
    ],
    "must_not_contain": [
-    "don't have that"
+    "don't have that",
+    "What's your tech stack?"
    ],
-   "note": ""
+   "note": "Q29 (v27): no tech-stack question outside pitches"
   },
   {
    "category": "live_test_v7",
@@ -1033,7 +1054,7 @@
     "Kubernetes"
    ],
    "must_not_contain": [],
-   "note": "Q30: names Kubernetes as not in the profile"
+   "note": "Q30 (v27): names Kubernetes as not in the profile in one clause"
   }
  ]
 }

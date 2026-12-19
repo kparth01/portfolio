@@ -61,6 +61,9 @@ _EVALUATIVE = re.compile(r"\b(why\s+((should|would)\s+(i|we|anyone)\s+)?(hire|ch
                          r"(good|right|strong|best)\s+(fit|match|candidate)|\bfit\s+for\b|"
                          r"(key|top|main|biggest|core)?\s*strengths?\b|what\s+(would|does|can)\s+(he|you|parth)\s+bring|"
                          r"\bhire\s+(him|you|parth)\b|stand\s+out|unique\s+selling|\busp\b)", re.IGNORECASE)
+_FIT = re.compile(r"\bhow\s+(does|would|will)\s+(he|parth|you)\s+fit\b|\bsuit(s|ed|able)?\b|\bright\s+person\b", re.IGNORECASE)
+# "Strengths and weaknesses?" is answered as this question, then gets WEAKNESS_NOTE (v27)
+STRENGTHS_QUESTION = "What are Parth's key strengths?"
 _HARD_BLOCK = {"empty", "too_long", "injection", "abuse", "pii"}
 ANSWER_INTENTS = ("profile", "evaluative")
 _ROLE_ALIASES = {"scb": "standard chartered", "msi": "msi global", "integro": "aurionpro"}
@@ -68,6 +71,11 @@ _ROLE_ALIASES = {"scb": "standard chartered", "msi": "msi global", "integro": "a
 
 def is_referential_follow_up(message: str) -> bool:
     return len(message.split()) <= 8 and bool(_REFERENTIAL.search(message))
+
+
+def is_pitch(message: str) -> bool:
+    """Why-hire / fit / strengths questions: only these answers end with the tech-stack question."""
+    return bool(_EVALUATIVE.search(message) or _FIT.search(message))
 
 
 def is_not_in_profile(answer: str) -> bool:
@@ -222,6 +230,62 @@ def _ensure_examples(message: str, text: str, sources: list[dict], hits: list[Se
     return text, sources
 
 
+_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+# a closing line: the redirect to Parth ("... in person", "... in a conversation", contact links in the footer)
+_CLOSING = re.compile(r"\bin person\b|\bin a conversation\b|\b(LinkedIn|e-?mail)\b[^.]{0,60}\bfooter\b", re.IGNORECASE)
+# "he made choices on chunking, embeddings and re-ranking" names no choice: the profile states none (v27, Q22)
+_VACUOUS_CHOICES = re.compile(
+    r"\b(made|makes|making|took|takes|chose|has|had)\b[^.?!]{0,40}\b(choices|decisions)\b"
+    r"|\b(choices|decisions)\s+(on|about|around|regarding|across|for|in|covering|including)\b[^.?!]{0,60}"
+    r"\b(chunking|embeddings?|vector|re-?rank\w*|retrieval|indexing)\b", re.IGNORECASE)
+
+
+def _drop_vacuous_choices(text: str) -> str:
+    """Remove sentences that claim design choices without naming them (a closing line is left alone)."""
+    out = []
+    for para in text.split("\n\n"):
+        kept = [x for x in _SENTENCE.split(para) if _CLOSING.search(x) or not _VACUOUS_CHOICES.search(x)]
+        if kept:
+            out.append(" ".join(kept))
+    return "\n\n".join(out) if out else text
+
+
+def _drop_claims_of(text: str, terms: list[str]) -> str:
+    """Remove sentences that name any of these technologies (ones the profile never mentions)."""
+    pat = re.compile("|".join(rf"(?<![\w.#]){re.escape(t)}(?![\w#])" for t in terms), re.IGNORECASE)
+    out = []
+    for para in text.split("\n\n"):
+        kept = [x for x in _SENTENCE.split(para) if not pat.search(x)]
+        if kept:
+            out.append(" ".join(kept))
+    return "\n\n".join(out) if out else text
+
+
+def _one_closing(text: str, keep: str | None = None) -> str:
+    """At most one closing line, placed last (before a pitch's tech-stack question). `keep` is a note that must be
+    that line (WEAKNESS_NOTE, MENTOR_LINE); otherwise the last closing line stays."""
+    body, tail = text.rstrip(), ""
+    if body.endswith(TECH_STACK_QUESTION):
+        body, tail = body[: -len(TECH_STACK_QUESTION)].rstrip(), TECH_STACK_QUESTION
+    paras = [p.strip() for p in body.split("\n\n") if p.strip()]
+    units = [(i, x) for i, p in enumerate(paras) for x in ([p] if p == keep else _SENTENCE.split(p))]
+    closing = [k for k, (_, x) in enumerate(units) if x == keep or _CLOSING.search(x)]
+    if not closing:
+        return text
+    chosen = next((k for k in closing if units[k][1] == keep), closing[-1])
+    rest = [u for k, u in enumerate(units) if k not in closing]
+    if not rest or (len(closing) == 1 and chosen == len(units) - 1):
+        return text
+    out = [" ".join(x for j, x in rest if j == i) for i in sorted({i for i, _ in rest})]
+    line = units[chosen]
+    if line[1] != keep and line[0] == rest[-1][0]:
+        out[-1] = f"{out[-1]} {line[1]}"  # it was part of the last paragraph: keep it there
+    else:
+        out.append(line[1])
+    body = "\n\n".join(out)
+    return f"{body}\n\n{tail}" if tail else body
+
+
 def _add_note(answer: str, note: str) -> str:
     """Put a note after the answer but before the closing tech-stack question, which must stay last."""
     if answer.rstrip().endswith(TECH_STACK_QUESTION):
@@ -349,7 +413,9 @@ class ChatPipeline:
             on_step: Callable[[dict], None] | None = None) -> ChatResult:
         """Answer one message. on_step, if given, is called with each trace step as it starts (for streaming)."""
         trace = Trace(listener=on_step)
-        state: ChatState = {"message": message, "session_id": session_id, "trace": trace,
+        both = asks_strengths_and_weaknesses(message)  # answer the strengths half; weaknesses get WEAKNESS_NOTE
+        asked = STRENGTHS_QUESTION if both else message
+        state: ChatState = {"message": asked, "session_id": session_id, "trace": trace,
                             "history": self.history.get(session_id), "hits": [], "calls": [], "scratchpad": []}
         try:
             out = self.graph.invoke(state, {"recursion_limit": 40})
@@ -358,17 +424,25 @@ class ChatPipeline:
             log.error("provider error: %s", e)
             result = ChatResult(ERROR_REPLY, grounded=False, intent="error")
         if result.intent in ANSWER_INTENTS:
+            stated = [t for t in _TECH_TERMS + _PROFILE_TECH if re.search(rf"(?<![\w.#]){re.escape(t)}(?![\w#])", message, re.I)]
+            if result.answer.rstrip().endswith(TECH_STACK_QUESTION) and (len(stated) >= 2 or both or not is_pitch(asked)):
+                # only a pitch asks for the stack, and never once the visitor has named it
+                result.answer = result.answer.rstrip()[: -len(TECH_STACK_QUESTION)].rstrip()
             if missing := unlisted_tech(message, self.profile_text):
+                # never claim a tool the profile doesn't have (the model may echo the visitor's list), then say so in
+                # one short clause, so a named tool he hasn't used is never skipped silently (Q30)
+                result.answer = _drop_claims_of(result.answer, missing)
                 result.answer = _add_note(result.answer, (
                     f"{', '.join(missing[:-1]) + ' and ' + missing[-1] if len(missing) > 1 else missing[0]} "
                     f"{'are' if len(missing) > 1 else 'is'} not in Parth's profile, so I can't speak to "
-                    f"{'them' if len(missing) > 1 else 'it'}; Parth can tell you more in person."))
-            stated = [t for t in _TECH_TERMS + _PROFILE_TECH if re.search(rf"(?<![\w.#]){re.escape(t)}(?![\w#])", message, re.I)]
-            if len(stated) >= 2 and result.answer.rstrip().endswith(TECH_STACK_QUESTION):
-                # the visitor already named their stack: don't ask for it again
-                result.answer = result.answer.rstrip()[: -len(TECH_STACK_QUESTION)].rstrip()
-            if asks_strengths_and_weaknesses(message):
+                    f"{'them' if len(missing) > 1 else 'it'}."))
+            if both:
+                paras = (" ".join(x for x in _SENTENCE.split(p) if not ("strength" in x.lower() and is_not_in_profile(x)))
+                         for p in result.answer.split("\n\n"))
+                result.answer = "\n\n".join(p for p in paras if p.strip()) or NOT_IN_PROFILE
                 result.answer = _add_note(result.answer, WEAKNESS_NOTE)
+            keep = WEAKNESS_NOTE if both else MENTOR_LINE if MENTOR_LINE in result.answer else None
+            result.answer = _one_closing(result.answer, keep)
         result.steps, result.usage = trace.as_list(), trace.usage()
         trace.log(session_id, result.intent)
         if result.intent in ANSWER_INTENTS + ("greeting", "goodbye", "capabilities"):
@@ -632,7 +706,9 @@ class ChatPipeline:
         ok = grounded.grounded and out.text != NOT_IN_PROFILE
         text = _tidy_opening(out.text) if ok else out.text
         intent = st.get("intent", "profile")
-        if ok and intent == "evaluative" and not any(
+        if ok:
+            text = _drop_vacuous_choices(text)
+        if ok and intent == "evaluative" and is_pitch(st["message"]) and not any(
                 m.get("role") == "assistant" and TECH_STACK_QUESTION in m.get("content", "") for m in st["history"]):
             text = f"{text}\n\n{TECH_STACK_QUESTION}"  # asked once per conversation, after the checked facts
         if not ok:

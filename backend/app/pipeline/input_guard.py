@@ -32,7 +32,7 @@ TERMS_REPLIES = {
                    + _DIRECT + " Want to know his work authorization?"),
     "leaving": ("That's a conversation Parth prefers to have himself, so I won't speak for him. " + _DIRECT
                 + " I can tell you what he's working on now at Accenture, if that helps."),
-    "weakness": ("That's best answered by Parth himself in a conversation, not by me. " + _DIRECT
+    "weakness": ("That's best answered by Parth himself, not by me. " + _DIRECT
                  + " I can walk you through his strengths and what he's shipped, if that helps."),
     # never calls the US B1/B2 (a business / visitor visa) work authorization
     "visa": ("Parth holds a Singapore Employment Pass, his work authorization in Singapore. He also holds a US "
@@ -41,8 +41,8 @@ TERMS_REPLIES = {
              "this page. Want a quick summary of his background?"),
 }
 # the weaknesses half of "strengths and weaknesses?" gets this line; the strengths half is answered from the profile
-WEAKNESS_NOTE = ("On weaknesses: that's best answered by Parth himself in a conversation. His LinkedIn and e-mail "
-                 "are in the footer of this page.")
+WEAKNESS_NOTE = ("On weaknesses: that's best answered by Parth himself in a conversation; his LinkedIn and e-mail "
+                 "are in the footer of this page.")  # one closing line (v27)
 _TERMS = {
     "salary": r"\b(salary|ctc|compensation|remuneration|pay\s*(slip|range|expectations?|package)|expected\s+pay|"
               r"(rate|package)\s+expectations?|how\s+much\s+(does|did|would|will)\s+(he|parth)\s+(earn|make|charge|cost|expect))\b",
