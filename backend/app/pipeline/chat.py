@@ -564,8 +564,9 @@ class ChatPipeline:
 
     def __init__(self, retriever: Retriever, llm: LLM, embedder: Embedder, history: HistoryStore,
                  min_claim_similarity: float = 0.25, min_supported_ratio: float = 0.5, max_input_chars: int = 1000,
-                 max_agent_steps: int = 3):
+                 max_agent_steps: int = 3, convo_log=None):
         self.retriever = retriever
+        self.convo_log = convo_log  # ConvoLog: each real turn, for Parth (v28.10)
         self.llm = llm
         self.embedder = embedder
         self.history = history
@@ -656,6 +657,9 @@ class ChatPipeline:
         trace.log(session_id, result.intent)
         if result.intent in ANSWER_INTENTS + ("greeting", "goodbye", "capabilities", "followup", "about_bot"):
             self.history.add_turn(session_id, message, result.answer)
+        if self.convo_log is not None and result.intent != "empty":
+            self.convo_log.add(session_id, message, result.answer, result.intent,
+                               blocked=result.blocked and result.block_reason in _HARD_BLOCK)
         if result.intent not in ("memory", "empty", "ack") and not (result.blocked and result.block_reason in _HARD_BLOCK):
             # the visitor's own question, for "what did I ask earlier?" (guardrail-blocked messages are left out)
             self.history.add_question(session_id, message)

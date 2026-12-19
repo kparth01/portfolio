@@ -12,13 +12,35 @@ function getRecognitionCtor(): (new () => AnyRecognition) | null {
 
 export const browserSpeechSupported = () => typeof window !== "undefined" && !!getRecognitionCtor();
 
+/** Sentence-aligned pieces of at most ~maxChars, in order. */
+export function splitForSpeech(text: string, maxChars = 200): string[] {
+  const pieces: string[] = [];
+  for (let s of text.split(/(?<=[.!?])\s+|\n+/)) {
+    s = s.trim();
+    while (s.length > maxChars) {
+      const cut = Math.max(s.lastIndexOf(", ", maxChars), s.lastIndexOf(" ", maxChars));
+      const at = cut > 0 ? cut : maxChars;
+      pieces.push(s.slice(0, at + 1).trim());
+      s = s.slice(at + 1).trim();
+    }
+    if (!s) continue;
+    if (pieces.length && pieces[pieces.length - 1].length + 1 + s.length <= maxChars) pieces[pieces.length - 1] += " " + s;
+    else pieces.push(s);
+  }
+  return pieces;
+}
+
+/* Long answers are queued as short utterances: Chrome's speech engine stops a single long utterance after
+   about 15 seconds, so a long answer used to go silent part-way (v28.10). */
 export function speakText(text: string) {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/\s*\[\d+(?:,\s*\d+)*\]/g, ""));
-  u.lang = "en-US";
-  u.rate = 1.02;
-  window.speechSynthesis.speak(u);
+  for (const piece of splitForSpeech(text.replace(/\s*\[\d+(?:,\s*\d+)*\]/g, ""))) {
+    const u = new SpeechSynthesisUtterance(piece);
+    u.lang = "en-US";
+    u.rate = 1.02;
+    window.speechSynthesis.speak(u);
+  }
 }
 
 /** start() resolves with the final transcript (or "" if nothing was heard). */

@@ -62,6 +62,11 @@ class Settings(BaseSettings):
     agent_max_steps: int = 3  # ReAct tool calls per question
     max_input_chars: int = 1000
 
+    # Conversation log (v28.10): a txt file on the server's disk; the download API is off unless LOG_API_TOKEN is set
+    convo_log_path: Path = BACKEND_DIR / "logs" / "conversations.txt"
+    convo_log_max_bytes: int = 5_000_000
+    log_api_token: str = ""
+
     # Server
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     rate_limit: str = "20/minute"

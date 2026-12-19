@@ -1,6 +1,7 @@
 """Provider interfaces. Concrete providers: OpenAI, Gemini, and offline stubs."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Protocol, Sequence
@@ -86,3 +87,23 @@ def l2_normalize(vectors: np.ndarray) -> np.ndarray:
     norms = np.linalg.norm(vectors, axis=1, keepdims=True)
     norms[norms == 0] = 1.0
     return (vectors / norms).astype(np.float32)
+
+
+def split_for_speech(text: str, max_chars: int = 350) -> list[str]:
+    """Split an answer into sentence-aligned pieces of at most ~max_chars, in order (v28.10): a long answer is
+    spoken as several short TTS calls instead of one long one that can time out."""
+    pieces: list[str] = []
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text.strip()):
+        sentence = sentence.strip()
+        while len(sentence) > max_chars:  # a very long sentence: cut at the last comma or space
+            cut = max(sentence.rfind(", ", 0, max_chars), sentence.rfind(" ", 0, max_chars))
+            cut = cut if cut > 0 else max_chars
+            pieces.append(sentence[:cut + 1].strip())
+            sentence = sentence[cut + 1:].strip()
+        if not sentence:
+            continue
+        if pieces and len(pieces[-1]) + 1 + len(sentence) <= max_chars:
+            pieces[-1] += " " + sentence
+        else:
+            pieces.append(sentence)
+    return pieces

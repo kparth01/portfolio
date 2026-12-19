@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useChat } from "../hooks/useChat";
 import { useRecorder } from "../hooks/useRecorder";
 import { useBrowserSpeech } from "../hooks/useSpeech";
+import { unlockAudio } from "../api";
 import type { AgentStep, ChatMessage, Usage } from "../types";
 
 export const SUGGESTED = [
@@ -190,6 +191,7 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
       if (text) await ask(text, { viaVoice: true, speak: true });
       return;
     }
+    unlockAudio(); // inside the tap, so the answer's audio may still play once it's ready (v28.10)
     if (rec.recording) {
       const blob = await rec.stop();
       if (blob) await askVoice(blob);

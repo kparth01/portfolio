@@ -19,3 +19,6 @@ data/vectorstore/
 .DS_Store
 .vscode/
 backend/server.log
+
+# conversation log (v28.10)
+backend/logs/

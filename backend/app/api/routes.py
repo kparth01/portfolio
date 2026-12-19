@@ -2,6 +2,7 @@
 
 from typing import Optional
 import base64
+import hmac
 import json
 import logging
 import queue
@@ -54,6 +55,22 @@ def _chat_payload(result, session_id: str) -> dict:
         "usage": result.usage,
         "session_id": session_id,
     }
+
+
+@router.get("/admin/conversations", include_in_schema=False)
+@limiter.limit("10/minute")
+def conversations(request: Request) -> Response:
+    """Parth's private download of the conversation log (v28.10): needs 'Authorization: Bearer <LOG_API_TOKEN>'.
+    With no LOG_API_TOKEN set the endpoint does not exist (404)."""
+    token = get_settings().log_api_token
+    if not token:
+        raise HTTPException(404, "Not Found")
+    given = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    if not hmac.compare_digest(given.encode(), token.encode()):
+        raise HTTPException(401, "Unauthorized")
+    log_file = _services(request).pipeline.convo_log
+    return Response(content=log_file.read() if log_file else "", media_type="text/plain; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="conversations.txt"', "Cache-Control": "no-store"})
 
 
 @router.get("/health")

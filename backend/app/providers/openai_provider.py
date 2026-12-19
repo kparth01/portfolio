@@ -70,11 +70,24 @@ class OpenAIVoice(_OpenAIBase):
             raise ProviderError(f"OpenAI transcription failed: {e}") from e
         return (resp.text or "").strip()
 
-    def speak(self, text: str) -> tuple[bytes, str]:
+    def _speak_one(self, text: str) -> bytes:
         try:
             resp = self.client.audio.speech.create(
                 model=self.tts_model, voice=self.voice, input=text, response_format="mp3"
             )
         except Exception as e:  # noqa: BLE001
             raise ProviderError(f"OpenAI TTS failed: {e}") from e
-        return resp.content, "audio/mpeg"
+        return resp.content
+
+    def speak(self, text: str) -> tuple[bytes, str]:
+        """Long answers are spoken as sentence-aligned pieces made in parallel and joined in order (MP3 frames
+        concatenate cleanly), so one long TTS call can't time out and leave the answer silent (v28.10)."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        from .base import split_for_speech
+
+        pieces = split_for_speech(text) or [text]
+        if len(pieces) == 1:
+            return self._speak_one(pieces[0]), "audio/mpeg"
+        with ThreadPoolExecutor(max_workers=min(4, len(pieces))) as pool:
+            return b"".join(pool.map(self._speak_one, pieces)), "audio/mpeg"

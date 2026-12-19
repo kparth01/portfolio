@@ -5,6 +5,7 @@ import logging
 from dataclasses import dataclass
 
 from .config import Settings
+from .convo_log import ConvoLog
 from .pipeline.chat import ChatPipeline
 from .pipeline.history import HistoryStore
 from .providers.factory import FallbackVoice, get_embedder, get_llm, get_voice
@@ -40,6 +41,7 @@ def build_services(settings: Settings) -> Services:
     pipeline = ChatPipeline(
         retriever, llm, embedder, HistoryStore(settings.history_turns),
         claim_min_sim, settings.grounding_min_supported_ratio, settings.max_input_chars, settings.agent_max_steps,
+        convo_log=ConvoLog(settings.convo_log_path, settings.convo_log_max_bytes),
     )
     log.info("Services ready: llm=%s embedder=%s chunks=%d threshold=%.2f claim_min_sim=%.2f",
              llm.name, embedder.name, store.index.ntotal, threshold, claim_min_sim)

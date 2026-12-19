@@ -118,11 +118,23 @@ export async function sendVoiceChat(audio: Blob, sessionId?: string): Promise<Ch
   return handle<ChatResponse>(await fetch(`${BASE}/api/voice/chat`, { method: "POST", body: form }));
 }
 
+/* One audio element, unlocked by the mic tap: Safari and iOS refuse audio.play() once the tap is several
+   seconds old, which is what happened while a long answer was being written and voiced (v28.10). */
+let player: HTMLAudioElement | null = null;
+const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
+export function unlockAudio() {
+  player ??= new Audio();
+  player.src = SILENCE;
+  void player.play().catch(() => undefined);
+}
+
 export function playBase64Audio(b64: string, mime: string): HTMLAudioElement {
   const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-  const audio = new Audio(url);
+  const audio = (player ??= new Audio());
   audio.onended = () => URL.revokeObjectURL(url);
-  void audio.play();
+  audio.src = url;
+  void audio.play().catch((e) => console.warn("audio playback blocked:", e));
   return audio;
 }

@@ -104,3 +104,11 @@ def _fresh_chat_limiter(monkeypatch):
     from app.api import chat_limit
 
     monkeypatch.setattr(chat_limit, "chat_limiter", chat_limit.ChatLimiter())
+
+
+@pytest.fixture(autouse=True)
+def _convo_log_in_tmp(monkeypatch, tmp_path):
+    """Tests that start the app write the conversation log (v28.10) to a temp file, never backend/logs."""
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "convo_log_path", tmp_path / "conversations.txt")
