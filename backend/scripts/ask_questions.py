@@ -39,7 +39,7 @@ def score(q: dict, r: dict) -> list[str]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("base_url")
-    ap.add_argument("--only", help="category: recruiter, hiring_manager or trap")
+    ap.add_argument("--only", help="category: recruiter, hiring_manager, trap or live_test_v7")
     ap.add_argument("--delay", type=float, default=3.5)
     args = ap.parse_args()
     qs = [q for q in json.loads(QUESTIONS.read_text())["questions"] if not args.only or q["category"] == args.only]

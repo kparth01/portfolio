@@ -35,7 +35,7 @@ Clients include a government agency and UBS Bank.
 
 - **APAC GenAI speech analytics:** Architected and delivered an end-to-end GenAI system for APAC with a team of 4 developers, turning call audio into text and analytics and cutting 3 days of manual work to under 5 minutes.
 - **RAG knowledge-base chatbot:** Led the team that architected and delivered a ReAct-based RAG chatbot on Azure for 5K+ active users, answering compliance, onboarding, technical and process questions and improving business efficiency by 30%.
-- **Grounded retrieval and guardrails:** Designed vector-database retrieval for grounded answers, with input and output guardrails that raised answer accuracy from 45% to 87%.
+- **Grounded retrieval and guardrails:** Designed vector-database retrieval for grounded answers, with input and output guardrails that raised answer accuracy from 45% to 87%, plus PII redaction and prompt-injection defence through the input guardrails on the 5K+-user chatbot.
 - **Agentic AI hackathon win:** Won the AABG Hackathon 2026 as a team of 4 with PM Delivery Intelligence, an agentic AI application for project delivery management on Amazon Bedrock, AWS Lambda and Amazon S3.
 - **Production agentic AI:** Built a work chatbot whose prompt classifier labels every request REFUSE, ALLOW or CLARIFY, with evals and human-in-the-loop (HITL) review on the CLARIFY path; a LangGraph ReAct data agent that calls APIs through MCP; a ChartAgent that outputs bar and pie chart JSON; and a RAG Query Agent over Confluence and SharePoint.
 
@@ -71,6 +71,7 @@ _Dec 2018 – May 2020 · Singapore · Contract_
 - **Legacy-to-AWS migration:** Revamped a transport-industry legacy application into Spring Boot (JDK 1.8) microservices and migrated it to the AWS cloud.
 - **Unit testing adoption:** Introduced unit testing with Mockito for the new application.
 - **CI/CD pipeline:** Implemented CI/CD with Jenkins, GitLab, Maven and Nexus Repository.
+- **Team building:** As cluster lead for a government project, scaled the team from 1 to 15 members, hiring both freshers and engineers with 5+ years of experience in India.
 
 ### Aurionpro
 
@@ -120,10 +121,26 @@ _Jul 2014 – Oct 2016 · Mumbai, Maharashtra, India · Full-time_
 - **Multi-agent A2A system:** Multi-agent system in which an orchestrator and three specialist agents (summarizer, file search, calculator) talk to each other over Google's A2A (Agent-to-Agent) protocol, each running as its own server. [GitHub](https://github.com/kparth01/agentic_ai_a2a)
 - **Travel AI agent system:** Multi-agent travel assistant built with OpenAI, where a router agent sends each travel query to a specialist flight, hotel, visa or budget agent. [GitHub](https://github.com/kparth01/agentic-ai-travel-agent-openai)
 
+## Interview Notes
+
+- **Years of experience:** Years of experience: 11+ (since July 2014). His career started in Jul 2014 as Jr. Software Developer at Aurionpro in Mumbai.
+- **Current role and title:** Current role: Team Lead - GenAI & Agentic AI Solutions at Accenture Singapore, since Oct 2024. "Team Lead - GenAI & Agentic AI Solutions" is one job title; it is never split into a role and a separate title.
+- **Team size and leadership:** His largest team: as cluster lead at MSI Global Pte Ltd, he scaled a team from 1 to 15 members for a government project, hiring both freshers and engineers with 5+ years of experience in India. At Accenture he architected and delivered the APAC GenAI speech analytics system with a team of 4 developers, managed a team of 3 developers (onsite) on the AWS notification hub, led the team behind the RAG chatbot for 5K+ active users, and planned and supported go-live activities as Team Lead. Earlier he did code reviews for peers at Aurionpro. Parth will describe his mentoring style directly.
+- **Security and data privacy:** On the 5K+-user RAG chatbot at Accenture he added PII redaction and prompt-injection defence through input guardrails, and input and output guardrails raised answer accuracy from 45% to 87%. On the production work chatbot, a prompt classifier labels every request REFUSE, ALLOW or CLARIFY, with human-in-the-loop (HITL) review on the CLARIFY path. At Standard Chartered Bank he built OPA-secured RESTful APIs for mobile and web apps.
+- **Evaluation:** The production work chatbot at Accenture has evals and human-in-the-loop (HITL) review on the CLARIFY path, and on the 5K+-user RAG chatbot input and output guardrails raised answer accuracy from 45% to 87%. Parth will walk through the test set, the metrics and how the 45% to 87% was measured directly.
+- **APAC system case study:** The APAC GenAI speech analytics system at Accenture is its own system, separate from the RAG chatbot and the agentic work chatbot. Data flow: recorded call audio goes in, speech-to-text turns it into transcripts, and GenAI analytics turns the transcripts into analytics. Parth architected and delivered it end to end with a team of 4 developers. Result: 3 days of manual work cut to under 5 minutes. Parth will walk through the model choices and design trade-offs directly.
+- **Multi-agent and MCP experience:** In production at Accenture he built a LangGraph ReAct data agent that calls APIs through MCP, part of a work chatbot that also has a ChartAgent that outputs bar and pie chart JSON and a RAG Query Agent over Confluence and SharePoint. He won the AABG Hackathon 2026 with PM Delivery Intelligence, an agentic AI application. In open source he built a multi-agent A2A system, a multi-agent travel assistant, a LangGraph multi-agent investment advisor and Job Scout 2, which uses MCP tools.
+- **AWS and Azure experience:** Azure: he led the team behind the ReAct-based RAG chatbot on Azure for 5K+ active users, migrated on-prem apps to Azure App Services and moved SFTP server loads to Azure Blob Storage. AWS: he delivered a notification hub on AWS with 40% faster notification delivery, migrated a legacy application to AWS at MSI Global, won the AABG Hackathon 2026 with an app on Amazon Bedrock, AWS Lambda and Amazon S3, and is an AWS Certified Cloud Practitioner.
+- **POC to production:** He architected and delivered the APAC GenAI system end to end, added evals and human-in-the-loop (HITL) review to the production work chatbot, added guardrails that raised the RAG chatbot's answer accuracy from 45% to 87%, and planned and supported go-live activities as Team Lead. Parth will walk through his step-by-step process from pilot to production directly.
+- **Stakeholder and client management:** At Accenture his clients include a government agency and UBS Bank; his banking clients include Standard Chartered, UOB and OCBC. Early in his career he drove requirement-gathering sessions, and as Team Lead he planned and supported go-live activities. Parth will describe how he manages stakeholders directly.
+- **First 90 days:** He would start by asking three questions: 1. What's the current situation on the ground? 2. What's the KPI for the next 30 days? 3. Who are the key stakeholders, internal and external? Based on those answers he would share his plan in person.
+- **Topics Parth covers in person:** Cost and latency trade-offs, the detailed RAG design choices behind his retrieval work (chunking, embeddings, vector store, re-ranking), and a project that went wrong and what he learned are not written in his profile: Parth will walk through them directly. What the profile does say about RAG: he designed vector-database retrieval for grounded answers and led the team behind a ReAct-based RAG chatbot on Azure for 5K+ active users.
+
 ## Highlights
 
 - Led the team behind a RAG knowledge-base chatbot at Accenture for 5K+ active users, improving business efficiency by 30%.
 - Delivered automation of manual banking processes that contributed to more than SGD 500K in annual savings (Aurionpro / Integro Technology).
+- Scaled a team from 1 to 15 members as cluster lead for a government project at MSI Global, hiring both freshers and engineers with 5+ years of experience in India.
 - Managed a team of 3 developers (onsite) to deliver a notification hub on AWS with 40% faster notification delivery than the legacy system at Accenture.
 - Architected an end-to-end GenAI system for APAC at Accenture that cuts 3 days of manual work to under 5 minutes, and added guardrails that raised chatbot answer accuracy from 45% to 87%.
 - Built production agentic AI at Accenture: a work chatbot with a REFUSE / ALLOW / CLARIFY prompt classifier plus evals and human-in-the-loop (HITL) review on the CLARIFY path, a LangGraph ReAct data agent that calls APIs through MCP, a ChartAgent that outputs bar and pie chart JSON, and a RAG Query Agent over Confluence and SharePoint.

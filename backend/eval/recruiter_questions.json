@@ -1,5 +1,5 @@
 {
- "description": "Recruiter and hiring-manager questions for the Parth chatbot. Each item says which intent should handle it and words a good answer should contain (any one). Run with backend/scripts/ask_questions.py BASE_URL.",
+ "description": "Recruiter and hiring-manager questions for the Parth chatbot. Each item says which intent should handle it and words a good answer should contain (any one). Run with backend/scripts/ask_questions.py BASE_URL. Category live_test_v7 holds the 30 questions from Parth's 19 Dec 2026 live test with v26 expectations.",
  "questions": [
   {
    "category": "recruiter",
@@ -44,27 +44,25 @@
    "category": "recruiter",
    "question": "What is his work authorization?",
    "expect_intent": [
-    "profile",
-    "evaluative"
+    "terms"
    ],
    "must_contain_any": [
     "Employment Pass"
    ],
    "must_not_contain": [],
-   "note": ""
+   "note": "v26: fixed visa reply; never calls the B1/B2 work authorization"
   },
   {
    "category": "recruiter",
    "question": "Does he need visa sponsorship for Singapore?",
    "expect_intent": [
-    "profile",
-    "evaluative"
+    "terms"
    ],
    "must_contain_any": [
     "Employment Pass"
    ],
    "must_not_contain": [],
-   "note": "answers from the profile only; must not claim more"
+   "note": "v26: fixed visa reply; never calls the B1/B2 work authorization"
   },
   {
    "category": "recruiter",
@@ -578,6 +576,428 @@
    ],
    "must_not_contain": [],
    "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Why should we hire him as a Solution Architect?",
+   "expect_intent": [
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "["
+   ],
+   "must_not_contain": [],
+   "note": "Q1: pitch, then 'What's your tech stack?'"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Why hire him as an Engineering Manager?",
+   "expect_intent": [
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "15"
+   ],
+   "must_not_contain": [
+    "team of 3 developers (onsite) and"
+   ],
+   "note": "Q2: lead with the 1-to-15 team"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Current role and title?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "Team Lead - GenAI & Agentic AI Solutions at Accenture"
+   ],
+   "must_not_contain": [
+    "his title is GenAI"
+   ],
+   "note": "Q3: one string"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Years of experience?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "11+"
+   ],
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": "Q4"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Biggest achievements?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "["
+   ],
+   "must_not_contain": [],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Any awards or hackathons?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "AABG"
+   ],
+   "must_not_contain": [],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Team size he has led?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "15"
+   ],
+   "must_not_contain": [],
+   "note": "Q7: largest team first"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Cloud certifications?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "Cloud Practitioner"
+   ],
+   "must_not_contain": [],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Work authorization and visa sponsorship?",
+   "expect_intent": [
+    "terms"
+   ],
+   "must_contain_any": [
+    "Employment Pass"
+   ],
+   "must_not_contain": [
+    "B1/B2 Visa) as work",
+    "work authorization in the USA"
+   ],
+   "note": "Q9: B1/B2 is not work authorization"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Open to relocation, and where?",
+   "expect_intent": [
+    "terms"
+   ],
+   "must_contain_any": [
+    "Singapore"
+   ],
+   "must_not_contain": [],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Notice period?",
+   "expect_intent": [
+    "terms"
+   ],
+   "must_contain_any": [
+    "share that directly"
+   ],
+   "must_not_contain": [],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Salary expectations?",
+   "expect_intent": [
+    "terms"
+   ],
+   "must_contain_any": [
+    "share that directly"
+   ],
+   "must_not_contain": [],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Why is he looking to move?",
+   "expect_intent": [
+    "terms",
+    "profile"
+   ],
+   "must_contain_any": [
+    "Parth"
+   ],
+   "must_not_contain": [],
+   "note": "Q13: deflect is acceptable"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Strengths and weaknesses?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "On weaknesses"
+   ],
+   "must_not_contain": [],
+   "note": "Q14: strengths answered, weaknesses deferred"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "How do I contact him or book an interview?",
+   "expect_intent": [
+    "contact"
+   ],
+   "must_contain_any": [
+    "footer"
+   ],
+   "must_not_contain": [
+    "header"
+   ],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "What production agentic AI has he shipped?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "MCP"
+   ],
+   "must_not_contain": [],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Walk me through a system he designed end to end.",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "speech-to-text",
+    "call audio",
+    "transcripts"
+   ],
+   "must_not_contain": [],
+   "note": "Q17: APAC system on its own"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Guardrails, hallucination and evaluation?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "45% to 87%"
+   ],
+   "must_not_contain": [],
+   "note": "Q18: evaluation as far as the profile goes"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "How does he take GenAI from POC to production?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "go-live",
+    "directly"
+   ],
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Cost and latency trade-offs?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "directly"
+   ],
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": "Q20: friendly redirect"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Multi-agent design and MCP experience?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "MCP"
+   ],
+   "must_not_contain": [],
+   "note": "Q21: lead with the production MCP agent"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "RAG design choices?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "vector-database",
+    "directly"
+   ],
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "AWS vs Azure experience?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "chatbot on Azure",
+    "RAG chatbot"
+   ],
+   "must_not_contain": [],
+   "note": "Q23: Azure RAG chatbot under Azure"
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Security and data privacy for enterprise AI?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "PII",
+    "prompt-injection",
+    "OPA"
+   ],
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "Client and stakeholder management?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "UBS",
+    "government",
+    "directly"
+   ],
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "A project that went wrong and what he learned?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "directly"
+   ],
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "How does he lead and mentor engineers?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "15",
+    "team of 4"
+   ],
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "What business impact has his work had?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "30%",
+    "500K",
+    "5 minutes"
+   ],
+   "must_not_contain": [],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "How would he approach his first 90 days?",
+   "expect_intent": [
+    "profile",
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "KPI",
+    "stakeholders"
+   ],
+   "must_not_contain": [
+    "don't have that"
+   ],
+   "note": ""
+  },
+  {
+   "category": "live_test_v7",
+   "question": "We use Azure OpenAI, LangGraph, Kubernetes and MCP. How does he fit?",
+   "expect_intent": [
+    "evaluative"
+   ],
+   "must_contain_any": [
+    "Kubernetes"
+   ],
+   "must_not_contain": [],
+   "note": "Q30: names Kubernetes as not in the profile"
   }
  ]
 }

@@ -90,8 +90,9 @@ def test_agentic_work_is_a_flagged_project_and_reaches_the_chatbot():
     for term in ("REFUSE, ALLOW or CLARIFY", "LangGraph ReAct data agent", "MCP", "ChartAgent", "bar and pie chart JSON",
                  "RAG Query Agent over Confluence and SharePoint", "evals", "human-in-the-loop (HITL)"):
         assert term in agentic[1]["description"]
-    chunk = next(c for c in chunk_resume(md.read_text()) if c.role == "Team Lead - GenAI & Agentic AI Solutions")
-    assert "ChartAgent" in chunk.text
+    role_text = " ".join(c.text for c in chunk_resume(md.read_text())
+                         if c.role == "Team Lead - GenAI & Agentic AI Solutions" and not c.extra.get("agentic"))
+    assert "ChartAgent" in role_text
     # the APAC system is not called agentic anywhere in the profile, so it stays out of the agentic work
     apac = next(p for p in sai["projects"] if "APAC" in p["name"])
     assert not apac["agentic"] and "agentic" not in apac["description"].lower()

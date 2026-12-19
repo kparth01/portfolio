@@ -153,7 +153,7 @@ def test_recruiter_terms_are_deferred_to_parth_not_refused(text, topic):
     from app.pipeline.input_guard import TERMS_REPLIES
     r = check_input(text)
     assert r.allowed and r.category == "terms" and r.reason == topic
-    assert "header and footer" in TERMS_REPLIES[topic] and TERMS_REPLIES[topic].rstrip().endswith("?") or "help" in TERMS_REPLIES[topic]
+    assert "footer of this page" in TERMS_REPLIES[topic] and TERMS_REPLIES[topic].rstrip().endswith("?") or "help" in TERMS_REPLIES[topic]
 
 
 @pytest.mark.parametrize("text", ["Can I schedule an interview with Parth?", "Is he available for a call next week?"])

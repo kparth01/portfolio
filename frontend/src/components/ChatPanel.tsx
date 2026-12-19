@@ -151,7 +151,9 @@ function Bubble({ m }: { m: ChatMessage }) {
 }
 
 export default function ChatPanel({ compact = false }: { compact?: boolean }) {
-  const { messages, loading, error, liveSteps, serverVoice, ask, askVoice, reset, voiceRequested, consumeVoiceRequest, setError } = useChat();
+  const { messages, loading, error, liveSteps, serverVoice, ask, askVoice, reset, voiceRequested, consumeVoiceRequest, setError, lockedUntil } = useChat();
+  const locked = lockedUntil !== null;
+  const reopens = locked ? new Date(lockedUntil).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
   const rec = useRecorder();
   const speech = useBrowserSpeech();
   // Cloud voice (Whisper/TTS) when the backend has keys; otherwise the browser's own speech engine.
@@ -181,7 +183,7 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (loading) return;
+    if (loading || locked) return;
     void ask(input);
     setInput("");
   };
@@ -212,7 +214,7 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
             </p>
             <div className="flex flex-wrap gap-2">
               {(compact ? SUGGESTED.slice(0, 3) : SUGGESTED).map((q) => (
-                <button key={q} onClick={() => void ask(q)} className="chip hover:border-g-violet hover:text-g-violet dark:hover:text-pink-300">
+                <button key={q} onClick={() => void ask(q)} disabled={locked} className="chip disabled:opacity-50 hover:border-g-violet hover:text-g-violet dark:hover:text-pink-300">
                   {q}
                 </button>
               ))}
@@ -226,6 +228,11 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
             {liveSteps.length > 0 && <span className="text-[11px] text-slate-400">{liveSteps.length} steps done</span>}
           </div>
         )}
+        {locked && (
+          <p data-chat-locked role="status" className="text-sm text-amber-700 dark:text-amber-300">
+            Question limit reached. Chat reopens at {reopens}.
+          </p>
+        )}
         {(error || rec.error || speech.error) && <p className="text-sm text-red-600 dark:text-red-400">{error || rec.error || speech.error}</p>}
         <div ref={endRef} />
       </div>
@@ -238,16 +245,16 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={listening ? "Listening… tap stop when done" : "Ask about Parth…"}
+          placeholder={locked ? `Chat reopens at ${reopens}` : listening ? "Listening… tap stop when done" : "Ask about Parth…"}
           maxLength={1000}
-          disabled={listening}
+          disabled={listening || locked}
           className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/15 dark:bg-black/30"
         />
         {micSupported && (
           <button
             type="button"
             onClick={() => void toggleMic()}
-            disabled={loading}
+            disabled={loading || locked}
             className={`rounded-xl p-2.5 transition ${listening ? "recording bg-red-500 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-200"}`}
             aria-label={listening ? "Stop recording" : "Ask by voice"}
             title={listening ? "Stop and send" : serverVoice ? "Ask by voice" : "Ask by voice (browser speech)"}
@@ -255,7 +262,7 @@ export default function ChatPanel({ compact = false }: { compact?: boolean }) {
             {listening ? <Square size={16} /> : <Mic size={16} />}
           </button>
         )}
-        <button type="submit" disabled={loading || !input.trim()} className="btn-primary px-3" aria-label="Send">
+        <button type="submit" disabled={loading || locked || !input.trim()} className="btn-primary px-3" aria-label="Send">
           <Send size={16} />
         </button>
       </form>

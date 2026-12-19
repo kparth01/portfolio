@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { fetchHealth, playBase64Audio, sendChat, sendVoiceChat, streamChat } from "../api";
+import { ChatLimitError, fetchHealth, playBase64Audio, sendChat, sendVoiceChat, streamChat } from "../api";
 import { speakText } from "./useSpeech";
 import type { AgentStep, ChatMessage, ChatResponse } from "../types";
 
@@ -19,7 +19,15 @@ interface ChatState {
   requestVoice: () => void;
   consumeVoiceRequest: () => boolean;
   setError: (e: string | null) => void;
+  /** epoch ms until which chat is closed by the rate limit, or null */
+  lockedUntil: number | null;
 }
+
+const LOCK_KEY = "chat_locked_until";
+const storedLock = () => {
+  const t = Number(localStorage.getItem(LOCK_KEY));
+  return t > Date.now() ? t : null;
+};
 
 const Ctx = createContext<ChatState | null>(null);
 const uid = () => Math.random().toString(36).slice(2);
@@ -32,7 +40,25 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [liveSteps, setLiveSteps] = useState<AgentStep[]>([]);
   const [serverVoice, setServerVoice] = useState(false);
   const [voiceRequested, setVoiceRequested] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState<number | null>(storedLock);
+  const lockRef = useRef<number | null>(lockedUntil);
   const voiceRef = useRef(false);
+  // reopen the chat by itself when the lock runs out
+  useEffect(() => {
+    lockRef.current = lockedUntil;
+    if (!lockedUntil) return;
+    const t = window.setTimeout(() => {
+      localStorage.removeItem(LOCK_KEY);
+      setLockedUntil(null);
+    }, Math.max(0, lockedUntil - Date.now()));
+    return () => window.clearTimeout(t);
+  }, [lockedUntil]);
+  const lock = (until: number) => {
+    localStorage.setItem(LOCK_KEY, String(until));
+    lockRef.current = until;
+    setLockedUntil(until);
+  };
+  const isLocked = () => (lockRef.current ?? 0) > Date.now();
   useEffect(() => {
     fetchHealth().then((h) => setServerVoice(h.voice)).catch(() => setServerVoice(false));
   }, []);
@@ -50,10 +76,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const ask = useCallback(async (text: string, opts: { viaVoice?: boolean; speak?: boolean } = {}) => {
     const q = text.trim();
-    if (!q) return;
+    if (!q || isLocked()) return; // closed by the rate limit: nothing is sent or queued
     setError(null);
     setLiveSteps([]);
-    setMessages((m) => [...m, { id: uid(), role: "user", content: q, viaVoice: opts.viaVoice }]);
+    const userId = uid();
+    setMessages((m) => [...m, { id: userId, role: "user", content: q, viaVoice: opts.viaVoice }]);
     setLoading(true);
     const id = uid();
     let started = false;
@@ -72,7 +99,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           },
         });
       } catch (e) {
-        if (started) throw e;
+        if (started || e instanceof ChatLimitError) throw e;
         r = await sendChat(q, sessionRef.current); // streaming unavailable (proxy, network): plain request
       }
       remember(r);
@@ -80,8 +107,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setMessages((m) => (m.some((x) => x.id === id) ? m.map((x) => (x.id === id ? final : x)) : [...m, final]));
       if (opts.speak) speakText(r.answer);
     } catch (e) {
-      setMessages((m) => m.filter((x) => x.id !== id));
-      setError((e as Error).message);
+      if (e instanceof ChatLimitError) {
+        setMessages((m) => m.filter((x) => x.id !== id && x.id !== userId)); // the question was not accepted
+        lock(e.reopensAt);
+      } else {
+        setMessages((m) => m.filter((x) => x.id !== id));
+        setError((e as Error).message);
+      }
     } finally {
       setLoading(false);
       setLiveSteps([]);
@@ -89,6 +121,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const askVoice = useCallback(async (audio: Blob) => {
+    if (isLocked()) return;
     setError(null);
     setLoading(true);
     try {
@@ -98,7 +131,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setMessages((m) => [...m, toMessage(r, uid(), true)]);
       if (r.audio && r.audio_mime) playBase64Audio(r.audio, r.audio_mime);
     } catch (e) {
-      setError((e as Error).message);
+      if (e instanceof ChatLimitError) lock(e.reopensAt);
+      else setError((e as Error).message);
     } finally {
       setLoading(false);
     }
@@ -125,7 +159,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider
       value={{ messages, loading, error, liveSteps, serverVoice, ask, askVoice, reset, voiceRequested, requestVoice,
-        consumeVoiceRequest, setError }}
+        consumeVoiceRequest, setError, lockedUntil }}
     >
       {children}
     </Ctx.Provider>

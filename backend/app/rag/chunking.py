@@ -73,6 +73,14 @@ def _is_current(role: dict) -> bool:
     return end in {"present", "current", "now", "today"}
 
 
+# The US B1/B2 is a business / visitor visa, so it is never described as work authorization.
+WORK_AUTH_FACTS = (
+    "Parth holds a Singapore Employment Pass, which is his work authorization in Singapore. "
+    "He also holds a US B1/B2 visa, a business and visitor visa that does not permit employment in the US. "
+    "Visa sponsorship for other countries is something Parth will discuss directly."
+)
+
+
 def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1) -> list[Chunk]:
     data = parse_resume(markdown)
     name = data["name"] or "Parth Kansara"
@@ -92,8 +100,13 @@ def chunk_resume(markdown: str, max_tokens: int = 450, overlap_bullets: int = 1)
             add(text, "Awards")
 
     if data.get("work_authorization"):
-        add(f"Section: Work Authorization | {name} | right to work, visas and work passes\n"
-            + "\n".join(f"- {w}" for w in data["work_authorization"]), "Work Authorization")
+        add(f"Section: Work Authorization | {name} | right to work, visas, work passes and sponsorship\n"
+            + WORK_AUTH_FACTS, "Work Authorization")
+
+    # recruiter / hiring-manager facts written for the chatbot (not shown on the site or the PDF): one chunk each
+    for note in data.get("interview_notes", []):
+        add(f"Section: Interview Notes | {name} | {note['name']}\n{note['name']}: {note['description']}",
+            "Interview Notes")
 
     for r in data["experience"]:
         header = (

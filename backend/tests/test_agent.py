@@ -245,7 +245,8 @@ def test_sources_are_only_the_cited_excerpts_with_their_numbers(keyword_embedder
     llm = FakeLLM(["He is App Development Specialist at Accenture [2].", "1. yes"],
                   actions=[{"action": "get_role", "input": "Accenture"}, {"action": "finish", "input": ""}])
     r = _pipeline(keyword_embedder, llm).run("What roles has he had at Accenture?", "s1")
-    assert r.sources == [{"n": 2, "id": "c2", "section": "Experience", "role": "App Development Specialist",
+    # v26: renumbered from [1] in each answer
+    assert r.answer.endswith("[1].") and r.sources == [{"n": 1, "id": "c2", "section": "Experience", "role": "App Development Specialist",
                           "company": "Accenture", "period": "Oct 2021 – Oct 2024", "score": 1.0}]
 
 

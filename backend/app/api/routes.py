@@ -11,13 +11,14 @@ import time
 import urllib.request
 import uuid
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 from ..config import get_settings
+from .chat_limit import enforce_chat_limit
 from ..pipeline.grounding import strip_citations
 from ..providers.base import ProviderError
 from ..resume_parser import load_resume
@@ -80,7 +81,7 @@ def resume_pdf(request: Request):
     return FileResponse(path, media_type="application/pdf", filename="Parth_Kansara_Resume.pdf")
 
 
-@router.post("/chat")
+@router.post("/chat", dependencies=[Depends(enforce_chat_limit)])
 @limiter.limit(RATE)
 def chat(request: Request, body: ChatRequest) -> dict:
     session_id = body.session_id or uuid.uuid4().hex
@@ -95,7 +96,7 @@ def _sse(event: str, data) -> str:
 STREAM_CHUNK_DELAY = 0.02  # seconds between answer chunks
 
 
-@router.post("/chat/stream")
+@router.post("/chat/stream", dependencies=[Depends(enforce_chat_limit)])
 @limiter.limit(RATE)
 def chat_stream(request: Request, body: ChatRequest):
     """Server-sent events: `step` as each agent step completes, then the answer in `token` chunks, then `done`
@@ -207,7 +208,7 @@ def speak(request: Request, body: SpeakRequest):
     return Response(content=audio, media_type=mime)
 
 
-@router.post("/voice/chat")
+@router.post("/voice/chat", dependencies=[Depends(enforce_chat_limit)])
 @limiter.limit(RATE)
 async def voice_chat(request: Request, audio: UploadFile = File(...), session_id: Optional[str] = Form(None)) -> dict:
     voice = _require_voice(request)

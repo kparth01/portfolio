@@ -34,7 +34,7 @@ from ..rag.vectorstore import SearchHit
 from .generate import NOT_IN_PROFILE, format_context, generate_answer
 from .grounding import check_grounding, strip_citations
 from .history import HistoryStore
-from .input_guard import CONTACT_REPLY, REFUSAL, TERMS_REPLIES, check_input
+from .input_guard import CONTACT_REPLY, REFUSAL, TERMS_REPLIES, WEAKNESS_NOTE, asks_strengths_and_weaknesses, check_input
 from .output_guard import guard_output
 from .prompts import (AGENT_PROMPT, ASSISTANT_INFO, CAPABILITIES, CLASSIFIER_PROMPT, INTENTS, REWRITE_PROMPT,
                       SMALLTALK_PROMPT, TECH_STACK_QUESTION)
@@ -132,6 +132,53 @@ class ChatState(TypedDict, total=False):
 _CITED = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 
 
+def renumber_citations(text: str, hits: list[SearchHit]) -> tuple[str, list[dict]]:
+    """Renumber an answer's citations from [1] in order of first use, and return the cited sources with those
+    numbers, so a reply never starts at [3]. Numbers that point at no excerpt are dropped."""
+    order: list[int] = []
+    for group in _CITED.findall(text):
+        for n in (int(x) for x in re.split(r"\s*,\s*", group)):
+            if 1 <= n <= len(hits) and n not in order:
+                order.append(n)
+    if not order:
+        return text, _sources(hits, text)
+    new = {old: i for i, old in enumerate(order, start=1)}
+
+    def sub(m: re.Match) -> str:
+        nums = [new[int(x)] for x in re.split(r"\s*,\s*", m.group(2)) if int(x) in new]
+        return f"{m.group(1)}[{', '.join(str(n) for n in nums)}]" if nums else ""
+
+    text = re.sub(r"(\s*)\[(\d+(?:\s*,\s*\d+)*)\]", sub, text)
+    sources = [_sources([hits[old - 1]])[0] | {"n": new[old]} for old in order]
+    return text, sources
+
+
+# Technologies a visitor may name that are checked against the profile, so a fit answer says plainly which ones
+# are not in it instead of skipping them (v26). Matching is on whole words, case-insensitive.
+_TECH_TERMS = [
+    "Kubernetes", "Docker", "Terraform", "GCP", "Google Cloud", "Vertex AI", "SageMaker", "Bedrock", "Snowflake",
+    "Databricks", "Kafka", "Spark", "Airflow", "dbt", "Go", "Golang", "Rust", "Scala", "TypeScript", "Node.js",
+    "C#", ".NET", "Angular", "Vue", "PyTorch", "TensorFlow", "Hugging Face", "LlamaIndex", "LangChain", "LangGraph",
+    "CrewAI", "AutoGen", "Pinecone", "Weaviate", "Qdrant", "Chroma", "Elasticsearch", "OpenSearch", "MongoDB",
+    "Redis", "GraphQL", "MCP", "Azure OpenAI", "Azure AI Search", "Copilot Studio", "Power BI", "Tableau",
+]
+
+
+def unlisted_tech(message: str, profile_text: str) -> list[str]:
+    """Technologies named in the message that the profile never mentions."""
+    def named(term: str, text: str) -> bool:
+        return re.search(rf"(?<![\w.#]){re.escape(term)}(?![\w#])", text, re.I) is not None
+    return [t for t in _TECH_TERMS if named(t, message) and not named(t, profile_text)]
+
+
+def _add_note(answer: str, note: str) -> str:
+    """Put a note after the answer but before the closing tech-stack question, which must stay last."""
+    if answer.rstrip().endswith(TECH_STACK_QUESTION):
+        body = answer.rstrip()[: -len(TECH_STACK_QUESTION)].rstrip()
+        return f"{body}\n\n{note}\n\n{TECH_STACK_QUESTION}"
+    return f"{answer.rstrip()}\n\n{note}"
+
+
 def _sources(hits: list[SearchHit], answer: str | None = None) -> list[dict]:
     """The excerpts the answer cites, keeping their citation number `n` (all excerpts if nothing is cited)."""
     cited = {int(n) for group in _CITED.findall(answer or "") for n in re.split(r"\s*,\s*", group)}
@@ -218,6 +265,12 @@ class ChatPipeline:
         self.max_agent_steps = max_agent_steps
         self.graph = self._build_graph()
 
+    @property
+    def profile_text(self) -> str:
+        """Every chunk's text, for checking which technologies the profile mentions."""
+        store = getattr(self.retriever, "store", None)
+        return " ".join(c.get("text", "") for c in getattr(store, "chunks", []) or [])
+
     # ------------------------------------------------------------------ graph
     def _build_graph(self):
         g = StateGraph(ChatState)
@@ -251,6 +304,14 @@ class ChatPipeline:
         except ProviderError as e:
             log.error("provider error: %s", e)
             result = ChatResult(ERROR_REPLY, grounded=False, intent="error")
+        if result.intent in ANSWER_INTENTS:
+            if missing := unlisted_tech(message, self.profile_text):
+                result.answer = _add_note(result.answer, (
+                    f"{', '.join(missing[:-1]) + ' and ' + missing[-1] if len(missing) > 1 else missing[0]} "
+                    f"{'are' if len(missing) > 1 else 'is'} not in Parth's profile, so I can't speak to "
+                    f"{'them' if len(missing) > 1 else 'it'}; Parth can tell you about it directly."))
+            if asks_strengths_and_weaknesses(message):
+                result.answer = _add_note(result.answer, WEAKNESS_NOTE)
         result.steps, result.usage = trace.as_list(), trace.usage()
         trace.log(session_id, result.intent)
         if result.intent in ANSWER_INTENTS + ("greeting", "goodbye", "capabilities"):
@@ -271,6 +332,10 @@ class ChatPipeline:
             return {"result": ChatResult(CONTACT_REPLY, grounded=False, blocked=True, block_reason="contact",
                                          intent="contact")}
         if g.category == "terms":
+            if g.reason == "visa":
+                st["trace"].add("Input guardrail", "rules", ms=ms, detail="work authorization: fixed reply")
+                return {"result": ChatResult(TERMS_REPLIES["visa"], grounded=False, blocked=True,
+                                             block_reason="terms", intent="terms")}
             st["trace"].add("Input guardrail", "rules", ms=ms, detail=f"recruiter terms ({g.reason}): Parth answers directly")
             return {"result": ChatResult(TERMS_REPLIES[g.reason], grounded=False, blocked=True, block_reason="terms",
                                          intent="terms")}
@@ -475,4 +540,7 @@ class ChatPipeline:
         if ok and intent == "evaluative" and not any(
                 m.get("role") == "assistant" and TECH_STACK_QUESTION in m.get("content", "") for m in st["history"]):
             text = f"{text}\n\n{TECH_STACK_QUESTION}"  # asked once per conversation, after the checked facts
-        return {"result": ChatResult(text, grounded=ok, sources=_sources(hits, out.text) if ok else [], intent=intent)}
+        if not ok:
+            return {"result": ChatResult(text, grounded=False, intent=intent)}
+        text, sources = renumber_citations(text, hits)
+        return {"result": ChatResult(text, grounded=True, sources=sources, intent=intent)}

@@ -27,7 +27,7 @@ def test_awards_reach_the_chatbot():
 
 def test_question_set_is_well_formed():
     qs = json.loads((Path(__file__).resolve().parents[1] / "eval" / "recruiter_questions.json").read_text())["questions"]
-    assert len(qs) >= 40 and {q["category"] for q in qs} == {"recruiter", "hiring_manager", "trap"}
+    assert len(qs) >= 40 and {q["category"] for q in qs} == {"recruiter", "hiring_manager", "trap", "live_test_v7"}
     assert all(q["question"] and q["expect_intent"] for q in qs)
 
 

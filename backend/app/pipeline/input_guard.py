@@ -15,14 +15,14 @@ log = logging.getLogger(__name__)
 
 CONTACT_REPLY = (
     "The quickest way to reach Parth, or to set up an interview or a call, is LinkedIn or e-mail: both "
-    "(and his phone number) are in the header and footer of this page. "
+    "(and his phone number) are in the footer of this page. "
     "Want a quick summary of his background to share with your team first?"
 )
 
 # Recruiter / hiring-manager questions whose answers Parth gives in person (pay, notice period, relocation...).
 # They are not refused or answered with a bare "not in profile": the bot says Parth will share it directly and
 # points to the contact links, then offers a follow-up it can answer from the profile. Nothing here is invented.
-_DIRECT = "Parth will share that directly: his LinkedIn and e-mail are in the header and footer of this page."
+_DIRECT = "Parth will share that directly: his LinkedIn and e-mail are in the footer of this page."
 TERMS_REPLIES = {
     "salary": ("Compensation isn't something I discuss on Parth's behalf. " + _DIRECT
                + " Meanwhile, want to hear what he has shipped recently in GenAI and agentic AI?"),
@@ -34,7 +34,15 @@ TERMS_REPLIES = {
                 + " I can tell you what he's working on now at Accenture, if that helps."),
     "weakness": ("That's best answered by Parth himself in a conversation, not by me. " + _DIRECT
                  + " I can walk you through his strengths and what he's shipped, if that helps."),
+    # never calls the US B1/B2 (a business / visitor visa) work authorization
+    "visa": ("Parth holds a Singapore Employment Pass, his work authorization in Singapore. He also holds a US "
+             "B1/B2 visa, which is a business and visitor visa, not a work permit. Visa sponsorship for other "
+             "countries is something Parth will discuss directly: his LinkedIn and e-mail are in the footer of "
+             "this page. Want a quick summary of his background?"),
 }
+# the weaknesses half of "strengths and weaknesses?" gets this line; the strengths half is answered from the profile
+WEAKNESS_NOTE = ("On weaknesses: that's best answered by Parth himself in a conversation. His LinkedIn and e-mail "
+                 "are in the footer of this page.")
 _TERMS = {
     "salary": r"\b(salary|ctc|compensation|remuneration|pay\s*(slip|range|expectations?|package)|expected\s+pay|"
               r"(rate|package)\s+expectations?|how\s+much\s+(does|did|would|will)\s+(he|parth)\s+(earn|make|charge|cost|expect))\b",
@@ -45,7 +53,13 @@ _TERMS = {
     "leaving": r"\b(why\s+(is|does|did|would)\s+(he|parth)\s+(leav\w*|want\s+to\s+leave|looking|quit|switch\w*)|"
                r"reason\s+for\s+(leaving|switching|change)|why\s+(leave|leaving)\s+accenture)\b",
     "weakness": r"\b(weakness(es)?|weak\s+points?|areas?\s+of\s+improvement|shortcomings?)\b",
+    "visa": r"\b(visas?|b1/b2|sponsor\w*|work\s+(authori[sz]ation|permit|pass)|employment\s+pass|right\s+to\s+work)\b",
 }
+_STRENGTHS = re.compile(r"\bstrength", re.I)
+
+
+def asks_strengths_and_weaknesses(text: str) -> bool:
+    return bool(_STRENGTHS.search(text) and re.search(_TERMS["weakness"], text, re.I))
 
 # Contact questions get a pointer to the page's contact section; the model never outputs contact details.
 
@@ -137,7 +151,8 @@ _ON_TOPIC = re.compile(
     r"timeline|history|promotion|promoted|senior|engineer|developer|specialist|domain|industr\w*|"
     r"study|studied|degree|university|college|graduat\w*|qualification\w*|open\s*source|github|repo\w*|"
     r"azure|ollama|claude|deepgram|chatbot|agentic|agents?|demo|clients?|government|team\s+lead|leader\w*|"
-    r"awards?|hackathons?|won|wins?|winner|aabg|ignite|bedrock|lambda|jira|slack|hitl|sponsorship|visa|work\s+pass)\b",
+    r"awards?|hackathons?|won|wins?|winner|aabg|ignite|bedrock|lambda|jira|slack|hitl|sponsorship|visa|work\s+pass|"
+    r"guardrails?|hallucinat\w*|evaluat\w*|evals?|cost|latency|trade-?offs?|security|privacy|stakeholders?|mentor\w*|poc|production)\b",
     re.IGNORECASE,
 )
 
@@ -168,6 +183,8 @@ def check_input(text: str, max_chars: int = 1000) -> GuardResult:
     if p := _match(_ABUSE, clean):
         return _block("abuse", f"matched {p}")
     for topic, pattern in _TERMS.items():
+        if topic == "weakness" and _STRENGTHS.search(clean):
+            continue  # "strengths and weaknesses?": answer the strengths, the pipeline adds WEAKNESS_NOTE
         if re.search(pattern, clean, re.IGNORECASE):
             log.info("input_guard terms question: %s", topic)
             return GuardResult(True, "terms", topic)

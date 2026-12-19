@@ -96,3 +96,11 @@ def fake_llm():
 @pytest.fixture
 def keyword_embedder():
     return KeywordEmbedder()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_chat_limiter(monkeypatch):
+    """Every test starts with an empty per-visitor chat limit (v26), so suites never lock each other out."""
+    from app.api import chat_limit
+
+    monkeypatch.setattr(chat_limit, "chat_limiter", chat_limit.ChatLimiter())

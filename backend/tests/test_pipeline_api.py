@@ -161,4 +161,4 @@ def test_recruiter_terms_get_a_friendly_deferral_without_llm(keyword_embedder):
     llm = FakeLLM()
     r = _pipeline(keyword_embedder, llm).run("What is his notice period?", "s11")
     assert r.answer == TERMS_REPLIES["notice"] and r.intent == "terms" and not llm.calls
-    assert "don't have that" not in r.answer and "header and footer" in r.answer
+    assert "don't have that" not in r.answer and "footer of this page" in r.answer

@@ -2,7 +2,24 @@ import type { AgentStep, ChatResponse, Resume } from "./types";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
+/** The backend's per-visitor chat limit (30 questions in 10 minutes, then 30 minutes closed). */
+export class ChatLimitError extends Error {
+  constructor(public reopensAt: number) {
+    super("Chat limit reached.");
+  }
+}
+
 async function handle<T>(res: Response): Promise<T> {
+  if (res.status === 429) {
+    let reopensAt = Date.now() + Number(res.headers.get("Retry-After") ?? 60) * 1000;
+    try {
+      const body = await res.json();
+      if (body?.detail?.reopens_at) reopensAt = body.detail.reopens_at * 1000;
+    } catch {
+      /* ignore */
+    }
+    throw new ChatLimitError(reopensAt);
+  }
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
