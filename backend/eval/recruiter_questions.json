@@ -826,7 +826,7 @@
    ],
    "must_contain_any": [
     "go-live",
-    "directly"
+    "in person"
    ],
    "must_not_contain": [
     "don't have that"
@@ -841,7 +841,7 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "directly"
+    "in person"
    ],
    "must_not_contain": [
     "don't have that"
@@ -870,7 +870,7 @@
    ],
    "must_contain_any": [
     "vector-database",
-    "directly"
+    "in person"
    ],
    "must_not_contain": [
     "don't have that"
@@ -918,7 +918,7 @@
    "must_contain_any": [
     "UBS",
     "government",
-    "directly"
+    "in person"
    ],
    "must_not_contain": [
     "don't have that"
@@ -933,7 +933,7 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "directly"
+    "in person"
    ],
    "must_not_contain": [
     "don't have that"

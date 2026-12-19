@@ -29,7 +29,7 @@ from typing import Any, Callable, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from ..providers.base import LLM, Embedder, ProviderError
-from ..rag.retrieval import Retriever
+from ..rag.retrieval import Retriever, note_topics
 from ..rag.vectorstore import SearchHit
 from .generate import NOT_IN_PROFILE, format_context, generate_answer
 from .grounding import check_grounding, strip_citations
@@ -164,6 +164,10 @@ _TECH_TERMS = [
 ]
 
 
+_PROFILE_TECH = ["Python", "Java", "React", "AWS", "Azure", "OpenAI", "Claude", "Ollama", "Spring Boot", "Postgres",
+                 "PostgreSQL", "MySQL", "DynamoDB", "Cassandra", "Whisper", "RAG"]
+
+
 def unlisted_tech(message: str, profile_text: str) -> list[str]:
     """Technologies named in the message that the profile never mentions."""
     def named(term: str, text: str) -> bool:
@@ -232,6 +236,8 @@ def looks_like_small_talk(message: str, category: str | None = None) -> bool:
     'capabilities' or 'greeting' must not get to answer it without research (e.g. "Explain how transformers work")."""
     if _GOODBYE.search(message) or _CAPABILITIES.search(message) or category == "greeting":
         return True
+    if note_topics(message):  # terse recruiter questions ("Cost and latency trade-offs?") are real questions
+        return False
     task = _TASK_OPENER.search(message) and not _HOW_ARE_YOU.search(message)
     return len(message.split()) <= 6 and not task
 
@@ -309,7 +315,11 @@ class ChatPipeline:
                 result.answer = _add_note(result.answer, (
                     f"{', '.join(missing[:-1]) + ' and ' + missing[-1] if len(missing) > 1 else missing[0]} "
                     f"{'are' if len(missing) > 1 else 'is'} not in Parth's profile, so I can't speak to "
-                    f"{'them' if len(missing) > 1 else 'it'}; Parth can tell you about it directly."))
+                    f"{'them' if len(missing) > 1 else 'it'}; Parth can tell you more in person."))
+            stated = [t for t in _TECH_TERMS + _PROFILE_TECH if re.search(rf"(?<![\w.#]){re.escape(t)}(?![\w#])", message, re.I)]
+            if len(stated) >= 2 and result.answer.rstrip().endswith(TECH_STACK_QUESTION):
+                # the visitor already named their stack: don't ask for it again
+                result.answer = result.answer.rstrip()[: -len(TECH_STACK_QUESTION)].rstrip()
             if asks_strengths_and_weaknesses(message):
                 result.answer = _add_note(result.answer, WEAKNESS_NOTE)
         result.steps, result.usage = trace.as_list(), trace.usage()
@@ -509,7 +519,13 @@ class ChatPipeline:
         return out
 
     def _answer(self, st: ChatState) -> dict:
-        hits = st["hits"][: self.MAX_CONTEXT_CHUNKS]
+        # the visitor's own words decide which Interview Notes facts must be in context, whatever the agent searched
+        have = {h.chunk["id"] for h in st["hits"]}
+        topics = note_topics(st["message"])
+        notes = [SearchHit(c, 1.0) for c in getattr(self.retriever.store, "chunks", []) or []
+                 if topics and c.get("section") == "Interview Notes" and c.get("id") not in have
+                 and any(f"| {t}\n" in c.get("text", "") for t in topics)]
+        hits = (notes + list(st["hits"]))[: self.MAX_CONTEXT_CHUNKS]
         if not hits:
             log.info("no excerpts found for: %r", st["question"])
             st["trace"].add("Answer writer", "rules", detail="no matching excerpts: not in profile")

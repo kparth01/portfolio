@@ -77,7 +77,7 @@ def _is_current(role: dict) -> bool:
 WORK_AUTH_FACTS = (
     "Parth holds a Singapore Employment Pass, which is his work authorization in Singapore. "
     "He also holds a US B1/B2 visa, a business and visitor visa that does not permit employment in the US. "
-    "Visa sponsorship for other countries is something Parth will discuss directly."
+    "Visa sponsorship for other countries is something Parth is happy to discuss in person."
 )
 
 

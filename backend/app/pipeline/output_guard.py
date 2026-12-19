@@ -95,8 +95,12 @@ def _invented(sentence: str, context: str, context_lower: str) -> str | None:
 _DANGLING_CITATION = re.compile(r"([.!?])((?:\s*\[\d+(?:\s*,\s*\d+)*\])+)(?=\s|$)")
 
 
+_LOOSE_CITATION = re.compile(r"\[(\d+(?:\s*(?:,|&|and)\s*\d+)+)\]")
+
+
 def tidy_citations(text: str) -> str:
-    """'...GPT-4o [3]. [4]' -> '...GPT-4o [3] [4].' (citations stranded after the full stop)."""
+    """'...GPT-4o [3]. [4]' -> '...GPT-4o [3] [4].' (citations stranded after the full stop), and '[7 & 8]' -> '[7, 8]'."""
+    text = _LOOSE_CITATION.sub(lambda m: "[" + ", ".join(re.findall(r"\d+", m.group(1))) + "]", text)
     return _DANGLING_CITATION.sub(lambda m: m.group(2).rstrip() + m.group(1), text)
 
 

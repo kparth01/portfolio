@@ -14,6 +14,32 @@ _CURRENT_INTENT = re.compile(rf"\b{_NOW}\b.*\b{_WORK}\b|\b{_WORK}\b.*\b{_NOW}\b"
 _CURRENT_EXPANSION = " (his current role and present job: what he is currently working on now)"
 
 
+# Recruiter questions whose answer sits in one Interview Notes chunk (v26): that chunk is always given to them,
+# whatever the embedder scored, so a short question like "Years of experience?" never misses its fact.
+NOTE_TOPICS = [
+    (r"\byears?\s+of\s+experience\b|\bhow\s+many\s+years\b|\bhow\s+long\s+has\s+(he|parth)\b|\bseniority\b",
+     "Years of experience"),
+    (r"\btitle\b", "Current role and title"),
+    (r"\bteam\s+size\b|\blargest\s+team\b|\bhow\s+(big|large|many)\b.{0,30}\bteams?\b|\bteams?\b.{0,20}\b(led|lead|managed)\b"
+     r"|\bengineering\s+manager\b|\bmentor\w*|\bleadership\b|\blead\s+and\b", "Team size and leadership"),
+    (r"\bsecurity\b|\bprivacy\b|\bpii\b|\bprompt[\s-]injection\b", "Security and data privacy"),
+    (r"\bevaluat\w*|\bevals?\b|\bhallucinat\w*", "Evaluation"),
+    (r"\bend[\s-]to[\s-]end\b|\bwalk\s+me\s+through\b|\bcase\s+study\b|\bsystem\s+(he|parth)\s+designed\b",
+     "APAC system case study"),
+    (r"\bmulti[\s-]?agent\b|\bmcp\b", "Multi-agent and MCP experience"),
+    (r"\b(aws|azure)\b.{0,30}\b(vs\.?|versus|or|and)\b.{0,10}\b(aws|azure)\b", "AWS and Azure experience"),
+    (r"\bpoc\b|\bproof\s+of\s+concept\b|\bpilot\b|\bto\s+production\b", "POC to production"),
+    (r"\bstakeholders?\b|\bclient\s+management\b", "Stakeholder and client management"),
+    (r"\bfirst\s+\d+\s+days\b|\b90\s+days\b", "First 90 days"),
+    (r"\bcost\b|\blatency\b|\btrade-?offs?\b|\brag\s+design\b|\bchunking\b|\bre-?rank\w*|\bwent\s+wrong\b"
+     r"|\blessons?\b|\bwhat\s+(he|parth)\s+learned\b", "Topics Parth covers in person"),
+]
+
+
+def note_topics(query: str) -> list[str]:
+    return [name for pattern, name in NOTE_TOPICS if re.search(pattern, query, re.IGNORECASE)]
+
+
 def is_current_role_question(query: str) -> bool:
     return bool(_CURRENT_INTENT.search(query))
 
@@ -35,6 +61,12 @@ class Retriever:
             pinned = [SearchHit(c, max(self.threshold, 0.0)) for c in self.store.chunks
                       if (c.get("extra") or {}).get("current") and c.get("id") not in have]
             hits = (pinned + hits)[: max(self.top_k, len(pinned))]
+        if topics := note_topics(query):
+            have = {h.chunk.get("id") for h in hits}
+            notes = [SearchHit(c, max(self.threshold, 0.0)) for c in self.store.chunks
+                     if c.get("section") == "Interview Notes" and c.get("id") not in have
+                     and any(f"| {t}\n" in c.get("text", "") for t in topics)]
+            hits = (notes + hits)[: max(self.top_k, len(notes))]
         return hits
 
 

@@ -126,3 +126,9 @@ def test_output_guard_keeps_the_years_answer():
     ctx = next(c.text for c in chunk_resume(get_settings().resume_md.read_text()) if "Years of experience:" in c.text)
     out = guard_output("Parth has 11+ years of experience, since July 2014 [1].", ctx)
     assert not out.removed
+
+
+def test_loose_citations_are_normalised():
+    from app.pipeline.output_guard import tidy_citations
+
+    assert tidy_citations("He built it [7 & 8].") == "He built it [7, 8]."
