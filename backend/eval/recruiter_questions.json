@@ -838,14 +838,17 @@
    ],
    "must_contain_any": [
     "APAC",
-    "RAG chatbot",
+    [
+     "RAG chatbot",
+     "RAG knowledge-base chatbot"
+    ],
     "notification hub",
     "Spring Boot"
    ],
    "must_not_contain": [
     "don't have that"
    ],
-   "note": "Q19 (v26.3): Parth's production examples: APAC GenAI system, RAG chatbot, notification hub, Spring Boot legacy revamp",
+   "note": "Q19 (v26.5): must name all four: APAC system, RAG chatbot, notification hub, Spring Boot revamp",
    "min_contains": 4
   },
   {
@@ -982,7 +985,9 @@
    "must_not_contain": [
     "15",
     "MSI Global",
-    "don't have that"
+    "don't have that",
+    "guidance",
+    "well-prepared"
    ],
    "note": "Q27 (v26.4): at least two of the team facts; never 15 or MSI Global",
    "min_contains": 2

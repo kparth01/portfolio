@@ -179,6 +179,49 @@ MENTOR = re.compile(r"\bmentor\w*|\bcoach\w*", re.IGNORECASE)
 MENTOR_LINE = "Parth is happy to talk through how he mentors engineers in person."
 
 
+# Facts an answer must name when the visitor's question is on that topic (v26.5). Each is (topic note, phrases that
+# show the fact is there, the note's own sentence to add if it is missing). Added sentences cite the note.
+REQUIRED = {
+    "POC to production": [
+        (("apac",), "He architected and delivered the APAC GenAI speech analytics system to production"),
+        (("rag chatbot", "rag-based chatbot", "rag knowledge"), "He architected and delivered the RAG chatbot on Azure to production"),
+        (("notification hub",), "He built a team, led it and delivered the notification hub on AWS to production"),
+        (("spring boot",), "He delivered the Spring Boot revamp of a transport-industry legacy application to production"),
+    ],
+    "Team size and leadership": [
+        (("team of 4", "4 developers"), "He architected and delivered the APAC GenAI speech analytics system with a team of 4 developers"),
+    ],
+}
+_MENTOR_FLUFF = re.compile(r"\b(guidance|support(s|ing)?\b|well[\s-]prepared|empower\w*|foster\w*|nurtur\w*|"
+                           r"coach(es|ing)?\s+them|growth\s+mindset|by\s+example)", re.IGNORECASE)
+
+
+def _drop_mentoring_claims(text: str) -> str:
+    """Remove sentences describing how he mentors, which the profile doesn't state (the mentoring line covers it)."""
+    kept = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z])", text) if not _MENTOR_FLUFF.search(s)]
+    return " ".join(kept) if kept else text
+
+
+def _ensure_examples(message: str, text: str, sources: list[dict], hits: list[SearchHit]) -> tuple[str, list[dict]]:
+    """Add the topic's required facts the answer left out, as short sentences citing the topic note."""
+    lower = text.lower()
+    for topic in note_topics(message):
+        missing = [sentence for phrases, sentence in REQUIRED.get(topic, ()) if not any(p in lower for p in phrases)]
+        hit = next((h for h in hits if _note_is(h.chunk, topic)), None)
+        if not missing or hit is None:
+            continue
+        n = next((s["n"] for s in sources if s["id"] == hit.chunk["id"]), None)
+        if n is None:
+            n = len(sources) + 1
+            sources = sources + [_sources([hit])[0] | {"n": n}]
+        added = " ".join(f"{s} [{n}]." for s in missing)
+        parts = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text.rstrip())
+        at = next((i for i, p in enumerate(parts) if "in person" in p.lower()), len(parts))  # keep that line last
+        text = " ".join(parts[:at] + [added] + parts[at:])
+        lower = text.lower()
+    return text, sources
+
+
 def _add_note(answer: str, note: str) -> str:
     """Put a note after the answer but before the closing tech-stack question, which must stay last."""
     if answer.rstrip().endswith(TECH_STACK_QUESTION):
@@ -537,6 +580,10 @@ class ChatPipeline:
         notes = [SearchHit(c, 1.0) for c in getattr(self.retriever.store, "chunks", []) or []
                  if topics and c.get("section") == "Interview Notes" and c.get("id") not in have
                  and any(_note_is(c, t) for t in topics)]
+        if "POC to production" in topics:  # v26.5: the Spring Boot revamp's own role chunk comes with the POC note
+            notes += [SearchHit(c, 1.0) for c in getattr(self.retriever.store, "chunks", []) or []
+                      if c.get("company") == "MSI Global Pte Ltd" and c.get("id") not in have
+                      and c.get("section") == "Experience"][:1]
         hits = (notes + list(st["hits"]))[: self.MAX_CONTEXT_CHUNKS]
         if not hits:
             log.info("no excerpts found for: %r", st["question"])
@@ -592,7 +639,10 @@ class ChatPipeline:
             if fallback := self._leadership_answer(st, hits):
                 return {"result": fallback}
             return {"result": ChatResult(text, grounded=False, intent=intent)}
+        if MENTOR.search(st["message"]):
+            text = _drop_mentoring_claims(text)  # no "guidance and support" style claims the profile doesn't make
+        text, sources = renumber_citations(text, hits)
+        text, sources = _ensure_examples(st["message"], text, sources, hits)
         if MENTOR.search(st["message"]) and MENTOR_LINE not in text and self._leadership_hit(hits):
             text = _add_note(text, MENTOR_LINE)
-        text, sources = renumber_citations(text, hits)
         return {"result": ChatResult(text, grounded=True, sources=sources, intent=intent)}

@@ -213,3 +213,41 @@ def test_mentoring_line_is_added_by_code_not_written_in_the_note():
     poc = next(c.text for c in chunks if "| POC to production" in c.text.split("\n")[0])
     assert "four production examples are the APAC GenAI system, the RAG chatbot, the notification hub and the Spring Boot" in poc
     assert MENTOR_LINE.endswith("in person.")
+
+
+# ---------------------------------------------------------------- v26.5
+def _note_hit(topic):
+    from app.rag.retrieval import _note_is
+    chunks = [c.to_dict() for c in chunk_resume(get_settings().resume_md.read_text())]
+    return SearchHit(next(c for c in chunks if _note_is(c, topic)), 1.0)
+
+
+def test_poc_answer_always_names_all_four_examples():
+    from app.pipeline.chat import _ensure_examples
+
+    hit = _note_hit("POC to production")
+    text, sources = _ensure_examples("How does he take GenAI from POC to production?",
+                                     "He delivered the APAC system [1]. He delivered the RAG chatbot [1].",
+                                     [{"n": 1, "id": hit.chunk["id"]}], [hit])
+    assert "notification hub on AWS to production [1]" in text and "Spring Boot revamp" in text and len(sources) == 1
+
+
+def test_mentoring_answers_drop_unsupported_claims_and_include_the_apac_team():
+    from app.pipeline.chat import _drop_mentoring_claims, _ensure_examples
+
+    text = _drop_mentoring_claims("He scaled a team from 1 person to 5 people in India [1]. "
+                                  "He mentors by providing guidance and support [1]. He did code reviews [1].")
+    assert "guidance" not in text and "code reviews" in text
+    hit = _note_hit("Team size and leadership")
+    text, _ = _ensure_examples("How does he lead and mentor engineers?", text, [{"n": 1, "id": hit.chunk["id"]}], [hit])
+    assert "team of 4 developers [1]" in text
+
+
+def test_added_examples_go_before_the_in_person_line():
+    from app.pipeline.chat import _ensure_examples
+
+    hit = _note_hit("POC to production")
+    text, _ = _ensure_examples("How does he take GenAI from POC to production?",
+                               "He delivered the APAC system and the RAG chatbot [1]. Parth is happy to go through "
+                               "his process in person [1].", [{"n": 1, "id": hit.chunk["id"]}], [hit])
+    assert text.endswith("in person [1].") and text.index("Spring Boot") < text.index("in person")
