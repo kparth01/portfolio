@@ -109,15 +109,16 @@ def test_fact_chunks_for_the_live_test_questions():
     notes = {c.text.split("\n", 1)[1].split(":", 1)[0]: c.text for c in chunks if c.section == "Interview Notes"}
     assert "Years of experience: 11+ (since July 2014)" in notes["Years of experience"]
     assert "Team Lead - GenAI & Agentic AI Solutions at Accenture Singapore, since Oct 2024" in notes["Current role and title"]
-    assert "1 to 15" in notes["Team size and leadership"]
+    assert "1 person to 5 people in India" in notes["Team size and leadership"] and "15" not in notes["Team size and leadership"]
     for fact in ("PII redaction", "prompt-injection", "REFUSE, ALLOW or CLARIFY", "OPA-secured"):
         assert fact in notes["Security and data privacy"]
     assert "separate from the RAG chatbot" in notes["APAC system case study"]
     assert "KPI for the next 30 days" in notes["First 90 days"]
     auth = next(c.text for c in chunks if c.section == "Work Authorization")
     assert "does not permit employment" in auth and "work authorization in Singapore" in auth
-    msi = next(c.text for c in chunks if c.company == "MSI Global Pte Ltd")
-    assert "1 to 15 members" in msi
+    assert not any("1 to 15" in c.text or "cluster lead" in c.text for c in chunks)
+    ads = " ".join(c.text for c in chunks if c.role == "App Development Specialist")
+    assert "Scaled a team from 1 person to 5 people in India." in ads and "Notification hub on AWS: Managed a team of 3" in ads
 
 
 def test_output_guard_keeps_the_years_answer():

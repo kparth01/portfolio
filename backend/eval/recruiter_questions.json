@@ -596,12 +596,13 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "15"
+    "1 person to 5 people"
    ],
    "must_not_contain": [
+    "15 members",
     "team of 3 developers (onsite) and"
    ],
-   "note": "Q2: lead with the 1-to-15 team"
+   "note": "Q2: team facts as written, no 15"
   },
   {
    "category": "live_test_v7",
@@ -667,10 +668,12 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "15"
+    "1 person to 5 people"
    ],
-   "must_not_contain": [],
-   "note": "Q7: largest team first"
+   "must_not_contain": [
+    "15 members"
+   ],
+   "note": "Q7: 1-to-5 team in India, notification team of 3, APAC team of 4"
   },
   {
    "category": "live_test_v7",
@@ -948,10 +951,11 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "15",
+    "1 person to 5 people",
     "team of 4"
    ],
    "must_not_contain": [
+    "15 members",
     "don't have that"
    ],
    "note": ""
