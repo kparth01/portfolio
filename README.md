@@ -27,7 +27,7 @@ Parth Kansara's portfolio, with an AI assistant that answers questions about his
 - **Voice:** a floating "Talk to my AI" button on every page; ask by microphone and hear answers (OpenAI / Gemini
   speech in the cloud, the browser's speech engine locally).
 - **Dashboard:** gradient hero with a profile picture, stats, a credibility strip (Ollama Codex installs read live
-  from the VS Code Marketplace, the YouTube and Instagram series), skills, a career timeline (current role labelled,
+  from the VS Code Marketplace, the YouTube series), skills, a career timeline (current role labelled,
   agentic AI work in its own box), education and certifications, an open-source carousel, an animated diagram of
   the assistant's pipeline, and a downloadable PDF resume. Open Graph tags give link previews an image.
 

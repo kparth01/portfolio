@@ -1,11 +1,11 @@
-import { ExternalLink, Instagram, Puzzle, Youtube } from "lucide-react";
+import { ExternalLink, Puzzle, Youtube } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fetchCredibility } from "../api";
 import Reveal from "./Reveal";
 
 /**
  * Public proof, real items only: Parth's VS Code extension (the install count is shown only when the backend
- * just read it from the Marketplace API, never a hard-coded number) and his own YouTube and Instagram channels.
+ * just read it from the Marketplace API, never a hard-coded number) and his own YouTube channel.
  * Hackathon wins live in the Awards section, read from the resume.
  */
 export default function CredibilityStrip() {
@@ -27,16 +27,10 @@ export default function CredibilityStrip() {
       detail: "YouTube series: a local, privacy-first AI agent, built in public",
       href: "https://www.youtube.com/@atechjointbyparth",
     },
-    {
-      icon: Instagram,
-      title: "@atechjoint",
-      detail: "Parth's Instagram series",
-      href: "https://www.instagram.com/atechjoint/",
-    },
   ];
 
   return (
-    <section data-credibility aria-label="Credibility" className="grid gap-3 sm:grid-cols-3">
+    <section data-credibility aria-label="Credibility" className="grid gap-3 sm:grid-cols-2">
       {items.map(({ icon: Icon, title, detail, href }, i) => (
         <Reveal key={title} delay={i * 70}>
           <a
