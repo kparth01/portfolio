@@ -895,15 +895,19 @@
      "cascad"
     ],
     [
-     "latency"
+     "30%"
+    ],
+    [
+     "40%"
     ]
    ],
    "must_not_contain": [
-    "%",
-    "don't have that"
+    "don't have that",
+    "qwen:14b",
+    "GPT-4o-mini"
    ],
-   "note": "Q20 (v28): model cascading reduced latency, no number until Parth gives one",
-   "min_contains": 2
+   "note": "Q20 (v28.1): cascading (qwen:7b, GPT-4o) cut latency 30% and cost 40%",
+   "min_contains": 3
   },
   {
    "category": "live_test_v7",
@@ -926,15 +930,21 @@
     "evaluative"
    ],
    "must_contain_any": [
-    "vector-database",
-    "in person"
+    [
+     "nomic-embed-text"
+    ],
+    [
+     "pgvector"
+    ],
+    [
+     "semantic chunking"
+    ]
    ],
    "must_not_contain": [
-    "don't have that",
-    "choices on",
-    "decisions on"
+    "don't have that"
    ],
-   "note": "Q22 (v27): never claims choices without naming them"
+   "note": "Q22 (v28.1): names the RAG chatbot's choices (nomic-embed-text, pgvector, semantic chunking)",
+   "min_contains": 3
   },
   {
    "category": "live_test_v7",

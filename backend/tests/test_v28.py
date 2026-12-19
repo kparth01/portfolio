@@ -26,8 +26,9 @@ def test_apac_note_has_parths_models_languages_volume_and_both_design_decisions(
 
 def test_cost_and_latency_note_says_reduced_latency_with_no_number():
     t = _note("Cost and latency trade-offs")["text"]
-    assert "single LLM" in t and "qwen:14b for intent detection" in t and "GPT-4o-mini for the heavy lifting" in t
-    assert "reduced latency" in t and "%" not in t
+    assert "single LLM" in t and "qwen:7b, a smaller and cheaper model, for intent detection" in t
+    assert "GPT-4o for the heavy lifting" in t and "reduced latency by 30% and cost by 40%" in t  # v28.1
+    assert "qwen:14b" not in t and "GPT-4o-mini" not in t
     assert "Cost and latency" not in _note("Topics Parth covers in person")["text"]
 
 
@@ -38,7 +39,7 @@ def test_evaluation_stays_an_in_person_topic():
 def test_routing():
     assert note_topics("Cost and latency trade-offs?") == ["Cost and latency trade-offs"]
     assert "APAC system case study" in note_topics("Walk me through a system he designed end to end.")
-    assert note_topics("RAG design choices?") == ["Topics Parth covers in person"]
+    assert note_topics("RAG design choices?") == ["RAG design choices"]  # v28.1
 
 
 def test_walkthrough_always_names_both_design_decisions():
@@ -59,8 +60,8 @@ def test_cost_question_never_gets_i_dont_have_that(keyword_embedder):
 
     r = _real_pipeline(keyword_embedder, FakeLLM(["I don't have that in Parth's profile."])).run(
         "Cost and latency trade-offs?", "q20")
-    assert "don't have" not in r.answer and "model cascading" in r.answer.lower() and "reduced latency" in r.answer
-    assert "%" not in r.answer
+    assert "don't have" not in r.answer and "model cascading" in r.answer.lower()
+    assert "30%" in r.answer and "40%" in r.answer and "qwen:7b" in r.answer
 
 
 def test_eval_has_q17_and_q20_checks():
@@ -69,7 +70,7 @@ def test_eval_has_q17_and_q20_checks():
     q17 = by["Walk me through a system he designed end to end."]
     assert q17["min_contains"] >= 3 and "don't have that" in q17["must_not_contain"]
     q20 = by["Cost and latency trade-offs?"]
-    assert "%" in q20["must_not_contain"] and "don't have that" in q20["must_not_contain"]
+    assert q20["min_contains"] == 3 and "qwen:14b" in q20["must_not_contain"]
 
 
 def test_a_copied_note_label_is_removed_from_the_start_of_the_answer(keyword_embedder):
@@ -79,3 +80,32 @@ def test_a_copied_note_label_is_removed_from_the_start_of_the_answer(keyword_emb
                    "1. yes"])
     r = _real_pipeline(keyword_embedder, llm).run("Cost and latency trade-offs?", "q20b")
     assert not r.answer.lower().startswith("cost and latency trade-offs:")
+
+
+def test_v28_1_rag_note_names_parths_choices_on_the_rag_chatbot():
+    t = _note("RAG design choices")["text"]
+    for fact in ("RAG chatbot on Azure for 5K+ active users", "nomic-embed-text as the embedding model",
+                 "pgvector as the vector store", "semantic chunking"):
+        assert fact in t, fact
+    assert "RAG design" not in _note("Topics Parth covers in person")["text"]
+    s = "The design choices for the RAG chatbot were nomic-embed-text, pgvector and semantic chunking [1]."
+    assert _drop_vacuous_choices(s) == s
+
+
+def test_v28_1_rag_answer_names_every_choice():
+    c = _note("RAG design choices")
+    text, _ = _ensure_examples("RAG design choices?", "He used pgvector as the vector store [1].",
+                               [{"n": 1, "id": c["id"]}], [SearchHit(c, 1.0)])
+    assert "nomic-embed-text" in text and "semantic chunking" in text and text.count("pgvector") == 1
+
+
+def test_v28_1_todays_facts_are_bot_only_not_on_the_site_or_in_the_pdf():
+    from app.resume_parser import parse_resume
+
+    data = parse_resume(get_settings().resume_md.read_text())
+    visible = json.dumps({k: v for k, v in data.items() if k != "interview_notes"})
+    for fact in ("around 5K users", "Whisper large-v3", "Cantonese", "qwen", "pgvector", "nomic-embed-text",
+                 "semantic chunking", "message queue"):
+        assert fact not in visible, fact
+        assert fact in json.dumps(data["interview_notes"]), fact
+    assert note_topics("What production agentic AI has he shipped?") == ["Multi-agent and MCP experience"]

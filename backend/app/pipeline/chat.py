@@ -207,7 +207,19 @@ REQUIRED = {
     ],
     "Cost and latency trade-offs": [
         (("cascad",), "The production work chatbot at Accenture started with a single LLM; model cascading was introduced "
-                      "later, with qwen:14b for intent detection and GPT-4o-mini for the heavy lifting, which reduced latency"),
+                      "later, with qwen:7b, a smaller and cheaper model, for intent detection and GPT-4o for the heavy lifting"),
+        (("30%",), "Model cascading reduced latency by 30%"),
+        (("40%",), "Model cascading reduced cost by 40%"),
+    ],
+    # bot-only fact (Parth, 19 Dec 2026): the work chatbot's users, kept off the site and the PDF
+    "Multi-agent and MCP experience": [
+        (("around 5k",), "The work chatbot is used by around 5K users"),
+    ],
+    # v28.1, Parth's facts: the RAG answer names every design choice
+    "RAG design choices": [
+        (("nomic",), "The embedding model is nomic-embed-text"),
+        (("pgvector",), "The vector store is pgvector"),
+        (("semantic chunking",), "Documents are split with semantic chunking"),
     ],
 }
 _MENTOR_FLUFF = re.compile(r"\b(guidance|support(s|ing)?\b|well[\s-]prepared|empower\w*|foster\w*|nurtur\w*|"
@@ -252,7 +264,8 @@ _VACUOUS_CHOICES = re.compile(
 
 # ...but a sentence that does name the choice stays ("decisions: a message queue instead of direct API calls")
 _NAMED_CHOICE = re.compile(r"(choices|decisions)\s*:|\binstead\s+of\b|\bparallel\b|\bmessage\s+queue\b|\bMQ\b|"
-                           r"\basynchronous\w*|\bto\s+use\b|\busing\b|\bchose\s+to\b|\bsplit\b|\bstitch\w*|\bcascad\w*",
+                           r"\basynchronous\w*|\bto\s+use\b|\busing\b|\bchose\s+to\b|\bsplit\b|\bstitch\w*|\bcascad\w*|"
+                           r"\bnomic\b|\bpgvector\b|\bsemantic\s+chunking\b",
                            re.IGNORECASE)
 
 

@@ -26,14 +26,15 @@ NOTE_TOPICS = [
     (r"\bevaluat\w*|\bevals?\b|\bhallucinat\w*", "Evaluation"),
     (r"\bend[\s-]to[\s-]end\b|\bwalk\s+me\s+through\b|\bcase\s+study\b|\bsystem\s+(he|parth)\s+designed\b",
      "APAC system case study"),
-    (r"\bmulti[\s-]?agent\b|\bmcp\b", "Multi-agent and MCP experience"),
+    (r"\bmulti[\s-]?agent\b|\bmcp\b|\bagentic\b|\bwork\s*(chat)?bot\b", "Multi-agent and MCP experience"),
     (r"\b(aws|azure)\b.{0,30}\b(vs\.?|versus|or|and)\b.{0,10}\b(aws|azure)\b", "AWS and Azure experience"),
     (r"\bpoc\b|\bproof\s+of\s+concept\b|\bpilot\b|\bto\s+production\b", "POC to production"),
     (r"\bstakeholders?\b|\bclient\s+management\b", "Stakeholder and client management"),
     (r"\bfirst\s+\d+\s+days\b|\b90\s+days\b", "First 90 days"),
     (r"\bcost\b|\blatency\b|\bcascad\w*", "Cost and latency trade-offs"),
-    (r"\brag\s+design\b|\bchunking\b|\bre-?rank\w*|\bwent\s+wrong\b"
-     r"|\blessons?\b|\bwhat\s+(he|parth)\s+learned\b", "Topics Parth covers in person"),
+    (r"\brag\s+design\b|\bchunking\b|\bre-?rank\w*|\bembedding\s+model\b|\bvector\s+(store|database|db)\b|\bpgvector\b",
+     "RAG design choices"),
+    (r"\bwent\s+wrong\b|\blessons?\b|\bwhat\s+(he|parth)\s+learned\b", "Topics Parth covers in person"),
 ]
 
 

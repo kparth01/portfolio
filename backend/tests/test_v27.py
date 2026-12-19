@@ -49,7 +49,8 @@ def test_q22_claims_of_unnamed_design_choices_are_dropped():
 def test_q22_note_no_longer_lists_rag_components_without_choices():
     note = next(c.text for c in chunk_resume(RESUME.read_text()) if "Topics Parth covers in person" in c.text)
     assert "re-ranking" not in note and "chunking" not in note
-    assert "vector-database retrieval" in note  # what the profile does say stays
+    rag = next(c.text for c in chunk_resume(RESUME.read_text()) if "| RAG design choices" in c.text)
+    assert "vector-database retrieval" in rag  # v28.1: the RAG facts moved to their own note
 
 
 def test_q27_keeps_the_mentoring_line_as_the_only_closing():
@@ -97,7 +98,7 @@ def test_eval_has_q14_and_the_v27_checks():
     q14 = by["Strengths and weaknesses?"]
     assert q14.get("min_contains") == 2 and "not in Parth's profile" in q14["must_not_contain"]
     assert "What's your tech stack?" in by["How would he approach his first 90 days?"]["must_not_contain"]
-    assert any("choices on" in x for x in by["RAG design choices?"]["must_not_contain"])
+    assert by["RAG design choices?"]["min_contains"] == 3  # v28.1: names nomic-embed-text, pgvector, semantic chunking
 
 
 def test_every_canned_reply_has_at_most_one_closing_line_and_no_stack_question():
