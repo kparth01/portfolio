@@ -135,6 +135,7 @@ class ChatState(TypedDict, total=False):
     next_action: dict
     draft: str
     result: ChatResult
+    strengths: bool  # "strengths and weaknesses?": profile path from the highlights, never the pitch writer (v28.3)
 
 
 _CITED = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
@@ -202,8 +203,10 @@ REQUIRED = {
     # v28, Parth's facts: the walk-through names both design decisions with their reason
     "APAC system case study": [
         (("message queue", "(mq)"), "The system uses a message queue (MQ) instead of direct API calls, so processing is asynchronous"),
-        (("parallel",), "Calls longer than 30 minutes are split into small audio chunks that are processed in parallel and "
-                        "then stitched back into one transcript, which is faster"),
+        (("parallel", "small audio chunks"), "Calls longer than 30 minutes are split into small audio chunks that are "
+                                             "processed in parallel and then stitched back into one transcript, which is faster"),
+        (("3k to 5k", "3,000 to 5,000"), "The system transcribes 3K to 5K calls daily"),  # v28.3
+        (("2 hours", "two hours"), "The system supports calls of up to about 2 hours"),
     ],
     "Cost and latency trade-offs": [
         (("cascad",), "The production work chatbot at Accenture started with a single LLM; model cascading was introduced "
@@ -289,6 +292,44 @@ def _drop_claims_of(text: str, terms: list[str]) -> str:
         if kept:
             out.append(" ".join(kept))
     return "\n\n".join(out) if out else text
+
+
+_STACK_ASK = re.compile(r"\s*[^.?!\n]*\btech(nology)?\s+stack\?")
+# empty praise the profile doesn't state ("..., showcasing his proficiency with multi-agent technologies")
+_FILLER_CLAUSE = re.compile(r",?\s*\b(showcasing|demonstrating|highlighting|underscoring|reflecting|showing|proving)\s+"
+                            r"(his|parth's)\s+[^.\[]*?(?=\s*\[|\.)", re.IGNORECASE)
+_FILLER_SENTENCE = re.compile(r"^(this|these|that|it)\s+(showcases|demonstrates|highlights|underscores|reflects|shows|proves)\b",
+                              re.IGNORECASE)
+
+
+def _stated_tech(message: str) -> list[str]:
+    return [t for t in _TECH_TERMS + _PROFILE_TECH if re.search(rf"(?<![\w.#]){re.escape(t)}(?![\w#])", message, re.I)]
+
+
+def _clean(text: str, drop_stack_ask: bool) -> str:
+    """Final tidy (v28.3): no tech-stack question once it isn't wanted, no filler praise, no repeated sentence."""
+    if drop_stack_ask:
+        text = _STACK_ASK.sub("", text)
+    seen, out = set(), []
+    for para in text.split("\n\n"):
+        kept = []
+        for x in _SENTENCE.split(para.strip()):
+            x = _FILLER_CLAUSE.sub("", x).strip()
+            key = re.sub(r"\s*\[[\d,\s]+\]", "", x).strip(" .").lower()
+            if not x or _FILLER_SENTENCE.search(x) or (key and key in seen):
+                continue
+            seen.add(key)
+            kept.append(x)
+        if kept:
+            out.append(" ".join(kept))
+    return "\n\n".join(out) if out else text
+
+
+# one sentence on how his work matches the stack a visitor named (v28.3, Q30): (terms, fact as the notes write it, seen-if)
+FIT_FACTS = [
+    (("azure",), "he led the team behind the ReAct-based RAG chatbot on Azure for 5K+ active users", "rag chatbot on azure"),
+    (("langgraph", "mcp"), "he built a LangGraph ReAct data agent that calls APIs through MCP", "data agent"),
+]
 
 
 def _one_closing(text: str, keep: str | None = None) -> str:
@@ -445,7 +486,7 @@ class ChatPipeline:
         trace = Trace(listener=on_step)
         both = asks_strengths_and_weaknesses(message)  # answer the strengths half; weaknesses get WEAKNESS_NOTE
         asked = STRENGTHS_QUESTION if both else message
-        state: ChatState = {"message": asked, "session_id": session_id, "trace": trace,
+        state: ChatState = {"strengths": both, "message": asked, "session_id": session_id, "trace": trace,
                             "history": self.history.get(session_id), "hits": [], "calls": [], "scratchpad": []}
         try:
             out = self.graph.invoke(state, {"recursion_limit": 40})
@@ -457,10 +498,9 @@ class ChatPipeline:
             # the model sometimes copies an Interview Notes label as a heading ("Cost and latency trade-offs: ...")
             result.answer = re.sub(rf"^\s*\**({'|'.join(re.escape(n) for _, n in NOTE_TOPICS)})\**:\s*", "",
                                    result.answer, flags=re.IGNORECASE)
-            stated = [t for t in _TECH_TERMS + _PROFILE_TECH if re.search(rf"(?<![\w.#]){re.escape(t)}(?![\w#])", message, re.I)]
-            if result.answer.rstrip().endswith(TECH_STACK_QUESTION) and (len(stated) >= 2 or both or not is_pitch(asked)):
-                # only a pitch asks for the stack, and never once the visitor has named it
-                result.answer = result.answer.rstrip()[: -len(TECH_STACK_QUESTION)].rstrip()
+            # only a pitch asks for the stack, and never once the visitor has named it (anywhere in the answer, v28.3)
+            no_stack_ask = len(_stated_tech(message)) >= 2 or both or not is_pitch(asked)
+            result.answer = _clean(result.answer, no_stack_ask)
             if missing := unlisted_tech(message, self.profile_text):
                 # never claim a tool the profile doesn't have (the model may echo the visitor's list), then say so in
                 # one short clause, so a named tool he hasn't used is never skipped silently (Q30)
@@ -519,6 +559,8 @@ class ChatPipeline:
         if intent not in INTENTS:
             intent = rule_intent(st["message"], st.get("rule_category"))
             st["trace"].add("Intent fallback", "rules", detail=f"model output unusable: {intent}")
+        if st.get("strengths"):
+            intent = "profile"  # answered from the highlights by the answer writer, not as a pitch (v28.3, Q14)
         if intent in ("greeting", "goodbye", "capabilities") and not looks_like_small_talk(
                 st["message"], st.get("rule_category")):
             intent = "profile"  # a real question: research it (it declines if the profile has no answer)
@@ -585,7 +627,7 @@ class ChatPipeline:
     def _think(self, st: ChatState) -> dict:
         calls, question = st["calls"], st["question"]
         n = len(calls) + 1
-        evaluative = st.get("intent") == "evaluative"
+        evaluative = st.get("intent") == "evaluative" or bool(st.get("strengths"))
         leadership = bool(LEADERSHIP.search(st["message"]))
         max_steps = self.max_agent_steps + (1 if evaluative else 0) + (1 if leadership else 0)
         if len(calls) >= max_steps:
@@ -723,11 +765,43 @@ class ChatPipeline:
         st["trace"].add("Answer writer", "rules", detail="leadership note: answered from its own sentences")
         return ChatResult(text, grounded=True, sources=[_sources([hit])[0] | {"n": 1}], intent=st.get("intent", "profile"))
 
+    def _add_fit(self, message: str, text: str, sources: list[dict]) -> tuple[str, list[dict]]:
+        """One sentence matching the stack the visitor named to his work, citing the notes it comes from (Q30)."""
+        low, msg, parts = text.lower(), message.lower(), []
+        chunks = getattr(self.retriever.store, "chunks", []) or []
+        for terms, fact, seen in FIT_FACTS:
+            if not any(t in msg for t in terms) or seen in low:
+                continue
+            chunk = next((c for c in sorted(chunks, key=lambda c: c.get("section") != "Interview Notes")
+                          if fact.lower() in c.get("text", "").lower()), None)
+            if chunk is None:
+                continue
+            n = next((x["n"] for x in sources if x["id"] == chunk["id"]), None)
+            if n is None:
+                n = len(sources) + 1
+                sources = sources + [_sources([SearchHit(chunk, 1.0)])[0] | {"n": n}]
+            parts.append(f"{fact} [{n}]")
+        if not parts:
+            return text, sources
+        sentence = f"For your stack, {' and '.join(parts)}."
+        body, tail = text.rstrip(), ""
+        if body.endswith(TECH_STACK_QUESTION):
+            body, tail = body[: -len(TECH_STACK_QUESTION)].rstrip(), f"\n\n{TECH_STACK_QUESTION}"
+        return f"{body} {sentence}{tail}", sources
+
     def _note_answer(self, st: ChatState, hits: list[SearchHit]) -> ChatResult | None:
         """A draft that failed on a question an Interview Note covers is answered from that note's own sentences,
         so every claim is in the profile and the visitor never gets "I don't have that" for it (v28)."""
         if lead := self._leadership_answer(st, hits):
             return lead
+        high = next((h for h in hits if h.chunk.get("section") == "Highlights"), None) if st.get("strengths") else None
+        bullets = [b[2:].strip() for b in high.chunk["text"].split("\n") if b.startswith("- ")][:4] if high else []
+        if bullets:
+            # "strengths and weaknesses?" with highlights retrieved: answer from them, never "not in profile" (v28.3, Q14)
+            text = " ".join(f"{b[:-1]} [1]." if b.endswith(".") else f"{b} [1]." for b in bullets)
+            st["trace"].add("Answer writer", "rules", detail="highlights: answered from his key achievements")
+            return ChatResult(text, grounded=True, sources=[_sources([high])[0] | {"n": 1}],
+                              intent=st.get("intent", "profile"))
         topics = note_topics(st["message"])
         hit = next((h for h in hits for t in topics if _note_is(h.chunk, t)), None)
         if hit is None:
@@ -768,6 +842,8 @@ class ChatPipeline:
             text = _drop_mentoring_claims(text)  # no "guidance and support" style claims the profile doesn't make
         text, sources = renumber_citations(text, hits)
         text, sources = _ensure_examples(st["message"], text, sources, hits)
+        if is_pitch(st["message"]) and len(_stated_tech(st["message"])) >= 2:
+            text, sources = self._add_fit(st["message"], text, sources)
         if MENTOR.search(st["message"]) and MENTOR_LINE not in text and self._leadership_hit(hits):
             text = _add_note(text, MENTOR_LINE)
         return {"result": ChatResult(text, grounded=True, sources=sources, intent=intent)}

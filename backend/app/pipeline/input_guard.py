@@ -41,8 +41,7 @@ TERMS_REPLIES = {
              "this page. Want a quick summary of his background?"),
 }
 # the weaknesses half of "strengths and weaknesses?" gets this line; the strengths half is answered from the profile
-WEAKNESS_NOTE = ("On weaknesses: that's best answered by Parth himself in a conversation; his LinkedIn and e-mail "
-                 "are in the footer of this page.")  # one closing line (v27)
+WEAKNESS_NOTE = "On weaknesses, Parth is happy to talk about that in person."  # one closing line (v28.3)
 _TERMS = {
     "salary": r"\b(salary|ctc|compensation|remuneration|pay\s*(slip|range|expectations?|package)|expected\s+pay|"
               r"(rate|package)\s+expectations?|how\s+much\s+(does|did|would|will)\s+(he|parth)\s+(earn|make|charge|cost|expect))\b",

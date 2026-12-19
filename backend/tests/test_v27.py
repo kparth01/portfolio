@@ -34,7 +34,7 @@ def test_q14_strengths_half_is_answered_as_the_strengths_question_and_only_weakn
 def test_q14_drops_a_strengths_not_in_profile_sentence_and_keeps_one_closing():
     text = _one_closing(f"He led the APAC system [1]. Parth is happy to go through it in person.\n\n{WEAKNESS_NOTE}",
                         WEAKNESS_NOTE)
-    assert text.endswith(WEAKNESS_NOTE) and "in person" not in text and "APAC system [1]." in text
+    assert text.endswith(WEAKNESS_NOTE) and _closings(text) == 1 and "APAC system [1]." in text
 
 
 def test_q22_claims_of_unnamed_design_choices_are_dropped():
